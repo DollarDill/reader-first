@@ -1,0 +1,18 @@
+{
+  "name": "dollardill",
+  "owner": {
+    "name": "Dillon Frawley"
+  },
+  "description": "Dillon Frawley's plugins for coding agents.",
+  "plugins": [
+    {
+      "name": "reader-first",
+      "description": "Your coding agent writes, reviews and researches documents that a busy reader can scan, trust and act on, with a source for each fact.",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/DollarDill/reader-first.git",
+        "ref": "dist"
+      }
+    }
+  ]
+}
