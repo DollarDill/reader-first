@@ -19,7 +19,7 @@
 
 <What it does and for whom, in one sentence that a newcomer understands.>
 
-![<What the context diagram shows, in words>](docs/assets/architecture/context.drawio.svg)
+![<What the context diagram shows, in words>](docs/assets/context.drawio.svg)
 
 ## Install
 

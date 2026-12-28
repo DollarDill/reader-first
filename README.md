@@ -8,7 +8,7 @@
 
 reader-first is a plugin that teaches your coding agent to write documents that a busy reader can scan, trust and act on. It is tested on Claude Code, and also installs on Codex and GitHub Copilot CLI.
 
-![You ask your coding agent for a document and get a draft. The agent uses the rules, templates and tests of reader-first. It reads your notes, sources and settings, writes the document into your project, and draws the figures with draw.io](docs/assets/architecture/context.drawio.svg)
+![You ask your coding agent for a document and get a draft. The agent uses the rules, templates and tests of reader-first. It reads your notes, sources and settings, writes the document into your project, and draws the figures with draw.io](docs/assets/context.drawio.svg)
 
 ## Install
 

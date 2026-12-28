@@ -23,7 +23,11 @@ git switch dev
 git switch -c fix/<what-you-fix>
 ```
 
-To try your change, start a session with `claude --plugin-dir .`.
+To try your change, start a session with it:
+
+```bash
+claude --plugin-dir .
+```
 
 ## Make your change
 

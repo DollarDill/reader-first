@@ -369,9 +369,9 @@ class TestExportRuns(unittest.TestCase):
             self.assertEqual(drawio.check(out), [])
 
 
-def good_doc():
+def good_doc(letters=True):
     """A small figure that meets the bar: two lettered parts, one numbered flow, a legend."""
-    d = drawio.Doc("t", 700, 360)
+    d = drawio.Doc("t", 700, 360, letters=letters)
     a = d.part(30, 60, 180, 70, "A", "One")
     b = d.part(420, 60, 180, 70, "B", "Two")
     d.flow(a, b, "1", "sends", side="above")
@@ -404,6 +404,34 @@ class TestCheckModel(unittest.TestCase):
         d.box(250, 160, 140, 40, "<b>Loose</b>", drawio.part_style())
         faults = drawio.check_model(d.xml())
         self.assertTrue(any("no letter" in f and "Loose" in f for f in faults), faults)
+
+    def test_a_figure_with_letters_off_has_none_on_any_kind_or_in_the_legend_and_passes(self):
+        d = good_doc(letters=False)
+        self.assertEqual(drawio.check_model(d.xml()), [])
+        self.assertNotIn(drawio.LETTER, d.xml())
+        self.assertNotIn("A part", d.xml())
+        for kind in drawio.KINDS:
+            d = drawio.Doc("t", 400, 400, letters=False)
+            d.part(40, 40, 200, 110, None, "One", kind=kind)
+            d.legend(20, 220, 360, [("letter:A", "A part"), (f"shape:{kind}", "It")], cols=2)
+            self.assertEqual(drawio.check_model(d.xml()), [], kind)
+            self.assertNotIn(drawio.LETTER, d.xml(), kind)
+
+    def test_check_names_a_legend_that_explains_letters_when_no_part_has_one(self):
+        d = good_doc()
+        d.cells = [c for c in d.cells if not (drawio.LETTER in c and 'width="22"' in c)]
+        faults = drawio.check_model(d.xml())
+        self.assertEqual(len(faults), 1, faults)
+        self.assertIn("no part", faults[0])
+
+    def test_a_part_with_no_letter_is_refused_while_letters_are_on(self):
+        with self.assertRaises(ValueError) as ctx:
+            drawio.Doc("t", 400, 300).part(40, 40, 200, 70, None, "One")
+        self.assertIn("letters=False", str(ctx.exception))
+
+    def test_letters_gives_the_badges_of_the_parts_and_not_the_legends_sample(self):
+        self.assertEqual(drawio.letters(good_doc().xml()), {"A", "B"})
+        self.assertEqual(drawio.letters(good_doc(letters=False).xml()), set())
 
     def test_check_names_a_flow_with_no_number(self):
         d = good_doc()

@@ -171,6 +171,7 @@ Every table follows these rules. They come from the [Microsoft style guide on ta
 - Bold only the few words that a scanner must not miss: [sparingly, and never just to strengthen your tone](https://www.nngroup.com/articles/formatting-long-form-content/). Use at most one bold phrase in a section. Never bold a whole sentence or a label at the start of a line.
 - Write a term list as "Term: definition", without bold. The term already sits in the [first two words](https://www.nngroup.com/articles/first-2-words-a-signal-for-scanning/), where the scanner looks.
 - Put commands, paths, identifiers and values [in code format](https://developers.google.com/style/code-in-text).
+- Put a command that the reader runs in a fenced code block, never in a table. A table wraps the command, and gives no copy button. Name the tool, the file or the setting in the table instead.
 - Use no emoji.
 
 ### 5.6 Callouts
@@ -204,7 +205,7 @@ Lead with a diagram, and let the text carry only what the diagram cannot.
 
 - Open each body section with its takeaway, then its figures. Give each figure a "Figure N:" heading, one level below the heading that holds it.
 - On a page of a codebase's docs, a figure has no heading, as its [page form](../../write-doc/references/types/codebase-docs.md#the-page-form) sets.
-- Put at most 5 one-line notes under a figure. Each note adds what the figure cannot show, and cites the figure's letters and numbers.
+- Put at most 5 one-line notes under a figure. Each note adds what the figure cannot show, and cites the figure's numbers, and its letters when it has them.
 - Fold detail over about 100 words in a `<details>` block, whose summary names what it holds. Never fold a claim, a takeaway or a decision. publish-doc flattens each fold for a target that cannot show one.
 
 ---
@@ -262,7 +263,7 @@ Delete a claim that you cannot link and that the owner did not state. Do not kee
 | `BR-01` | A business rule | In the rule list of a BRD |
 | `R-01` | A product requirement | In the Requirements table of a PRD |
 
-A figure names its parts and flows with badges, not codes. Each part carries a capital letter in a round badge, and each flow a number in a round badge, in reading order. A letter keeps one meaning across a document's figures. A part inside a part takes a suffix, such as F1. Text cites "B (2)" within one figure, and "Figure 2, flow 3" across figures.
+A figure names its parts and flows with badges, not codes. Each flow carries a number in a round badge, in reading order. The parts carry capital letters in round badges only when the text uses a letter, and then every part has one. When the text names the parts by name, leave all the letters out. A letter keeps one meaning across a document's figures. A part inside a part takes a suffix, such as F1. Text cites "B (2)" within one figure, and "Figure 2, flow 3" across figures.
 
 ### 6.6 The Evidence appendix
 

@@ -621,11 +621,12 @@ sys.path.insert(0, str(SCRIPT.parent.parent.parent / "draw-figure" / "scripts"))
 import drawio  # noqa: E402
 
 
-def figure_svg(legend=True):
-    """A rendered .drawio.svg with its diagram embedded: one lettered part, and a legend when asked."""
+def figure_svg(legend=True, letters=False, name="One"):
+    """A rendered .drawio.svg with its diagram embedded: two parts, lettered when asked, and a legend when asked."""
     from xml.sax.saxutils import escape
-    d = drawio.Doc("t", 400, 300)
-    d.part(30, 40, 200, 70, "A", "One")
+    d = drawio.Doc("t", 400, 300, letters=letters)
+    d.part(30, 40, 150, 70, "A", name)
+    d.part(220, 40, 150, 70, "B", "Two")
     if legend:
         d.legend(20, 180, 360, [("letter:A", "A part")])
     content = escape(d.xml(), {'"': "&quot;"})
@@ -702,6 +703,94 @@ class FigureTests(unittest.TestCase):
     def test_a_reference_guide_needs_no_lead_figure(self):
         doc = FIG_DOC.replace(": Design document", ": Reference guide") + "Text only.\n"
         self.assertEqual([], hits(run_in({"doc.md": doc}, "doc.md"), "figure"))
+
+
+class FigureLetterTests(unittest.TestCase):
+    """Standard 6.5: a figure has letters only when the text uses them, and the text uses only letters that it has."""
+
+    def found(self, text, letters, name="One", alt="The point"):
+        doc = FIG_DOC + f"### Figure 1: The point\n\n![{alt}](fig.drawio.svg)\n\n{text}\n"
+        out = run_in({"doc.md": doc, "fig.drawio.svg": figure_svg(letters=letters, name=name)}, "doc.md")
+        return hits(out, "figure")
+
+    def test_flags_letters_that_the_text_does_not_use(self):
+        for text in ("A pull request starts it.", "Run `B (2)` first.", "```\nB sends 2\n```", "Phase C starts.",
+                     "## Appendix B\n\nText.", "The A/B test ran.", "[It](https://x.org/B/)", "~~~\nB sends 2\n~~~"):
+            with self.subTest(text=text):
+                self.assertTrue(any("letters" in h for h in self.found(text, True)))
+        self.assertTrue(any("letters" in h for h in self.found("Nothing.", True, alt="The queue (B) waits")))
+
+    def test_a_text_that_uses_one_letter_keeps_them_all(self):
+        for text in ("The queue (B) waits.", "- B sends 2 to A.", "B (2) fails.", "It stops at (A).", "See A (1).",
+                     "| Part | Job |\n|---|---|\n| A. You | Asks |", "Send it to A and wait.", "A sends 2 to the queue."):
+            with self.subTest(text=text):
+                self.assertEqual([], self.found(text, True))
+
+    def test_flags_a_letter_in_the_text_that_no_figure_has(self):
+        for text, letters in (("The queue (B) waits.", False), ("The queue (B, 2) waits.", False),
+                              ("B (2) fails.", False), ("A (1) calls E (2).", True),
+                              ("B sends 2 to C.", False), ("B sends 2 to D.", True), ("See (A and B).", False),
+                              ("| Part | Job |\n|---|---|\n| D. Queue | Waits |", False)):
+            with self.subTest(text=text):
+                self.assertTrue(any("no figure" in h for h in self.found(text, letters)))
+        self.assertEqual([], self.found("Choose the queue (B).", False, name="Option B"))
+        self.assertTrue(self.found("The caller (A) waits.", False, name="A step"))
+        for text in ("Store it in the bucket (S3).", "Choose option (A) or option (B).", "Either (A) pay, or (B) wait.",
+                     "Responsible (R), accountable (A).", "Heat in celsius (C)."):
+            with self.subTest(text=text):
+                self.assertEqual([], self.found(text, False))
+
+    def test_a_page_names_its_parts_with_a_suffix(self):
+        page = "# Parts\n\nThe parts.\n\n![The parts](fig.drawio.svg)\n\n| Part | Job |\n|---|---|\n| C1. Hook | Starts |\n"
+        with tempfile.TemporaryDirectory() as d:
+            (pathlib.Path(d) / "p.md").write_text(page)
+            (pathlib.Path(d) / "fig.drawio.svg").write_text(figure_svg())
+            out = subprocess.run([sys.executable, str(SCRIPT), "--page", "Containers page", str(pathlib.Path(d) / "p.md")],
+                                 capture_output=True, text=True, env=isolated_env(d)).stdout
+        self.assertTrue(any("part C1" in h for h in hits(out, "figure")), out)
+
+    def test_a_document_in_several_files_shares_its_letters(self):
+        fig = "### Figure 1: The point\n\n![The point]({}.drawio.svg)\n\n{}\n"
+        for cited, faults in (("The queue (B) waits.", 0), ("The queue waits.", 1)):
+            with self.subTest(cited=cited), tempfile.TemporaryDirectory() as d:
+                d = pathlib.Path(d)
+                (d / "a.md").write_text(FIG_DOC + fig.format("one", "Text."))
+                (d / "b.md").write_text("# More\n\n" + fig.format("two", cited))
+                (d / "one.drawio.svg").write_text(figure_svg(letters=True))
+                (d / "two.drawio.svg").write_text(figure_svg())
+                out = subprocess.run([sys.executable, str(SCRIPT), "--document", str(d / "a.md"), str(d / "b.md")],
+                                     capture_output=True, text=True, env=isolated_env(d)).stdout
+                self.assertEqual(faults, len([h for h in hits(out, "figure") if "letter" in h]), out)
+
+
+class CommandInTableTests(unittest.TestCase):
+    """Standard 5.5: a command goes in a code block, never in a table."""
+
+    def found(self, cells, before=""):
+        """The code spans that the checker names, from one table with a row for each cell."""
+        rows = "".join(f"{before}| One | {cell} |\n" for cell in cells)
+        out = hits(run(f"{before}| Agent | Do this |\n{before}|---|---|\n{rows}"), "command")
+        return [re.search(r"`(.*)`", h).group(1) for h in out]
+
+    def test_flags_a_command_in_a_cell(self):
+        commands = ["git clone <url>", "$ npm test", "python3 -m unittest", "claude plugin install x@y", "brew install jq",
+                        "sh tools/run.sh", "scan_check.py --publish", "/plugin install x", "DEBUG=1 npm start",
+                        "./run.sh --all", "cat a \\| grep b",
+                    "python3 <script> <file>", "./run.sh", "pytest tests/", "backlog task list", "docker image ls", "source .venv/bin/activate"]
+        self.assertEqual(commands, self.found([f"Run `{c}` first" for c in commands]))
+        for before in ("   ", "> "):
+            self.assertEqual(["git push"], self.found(["`git push`"], before=before))
+
+    def test_passes_a_name_a_path_a_flag_and_a_value(self):
+        names = ["git", "--publish", "docs/guide.md", "write-doc", "python 3.9", "/hooks", "check()", "<file>", "a - b",
+                     "Owner: name", "true", "path with space/file.md", "make sure that",
+                 "python >=3.9", "pip == 24", "-f png -e -s 2", "go to page", "source of truth", "git repository",
+                 "docker image", "./docs/guide.md"]
+        self.assertEqual([], self.found([f"`{n}`" for n in names]))
+
+    def test_passes_a_command_in_a_sentence_or_a_code_block(self):
+        self.assertEqual([], hits(run("Run `git push` first.\n\n```\n| `git push` |\n```\n\n~~~\n| `git push` |\n~~~\n"),
+                                  "command"))
 
 
 class TaskIdTest(unittest.TestCase):

@@ -37,7 +37,7 @@ Contents:
 
 ![<What the figure shows: the parts today, and where it goes wrong>](diagrams/<name>-problem.drawio.svg)
 
-- <At most 5 one-line notes that cite the figure's letters and numbers.>
+- <At most 5 one-line notes that cite the figure's numbers, and its letters when it has them.>
 
 ### Problem statement
 
@@ -94,7 +94,7 @@ Contents:
 
 ![<The finding that the figure shows>](diagrams/<name>.drawio.svg)
 
-- <A one-line note that cites the figure's letters and numbers, such as "B sends 2 to C".>
+- <A one-line note that cites the figure's numbers, and its letters when it has them, such as "B sends 2 to C".>
 
 <!-- Waits on: each of the reader's calls, one at a time. -->
 ## 3 Decision points

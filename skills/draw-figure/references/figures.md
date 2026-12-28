@@ -102,7 +102,8 @@ Every figure carries the marks of the bar. A figure that misses one is not finis
 
 | Mark | Rule |
 |---|---|
-| Letters and numbers | A letter badge on each part, actor and store, and a number badge on each flow, as [Codes](../../writing-standard/references/rules.md#65-codes) sets out. The letter sits on the part's top-left corner |
+| Numbers | A number badge on each flow, as [Codes](../../writing-standard/references/rules.md#65-codes) sets out |
+| Letters, all or none | A letter badge on the top-left corner of each part, actor and store when the text uses a letter, and no letter in the figure when it does not. With the drawing helper, `Doc(..., letters=False)` leaves them all out |
 | Status dot | A dot on each part's top-right corner: green if the part exists today, amber if it is new |
 | Legend | A framed legend under the figure, with a sample of every color, shape, line, badge and dot that the figure uses |
 | Verdict marks | In a grid that judges options, one of four marks in each cell: ✓ meets, ~ partly, ✗ misses, ? unknown |
@@ -138,7 +139,7 @@ Every figure carries the marks of the bar. A figure that misses one is not finis
 
 #### Shapes
 
-The drawing helper draws each shape from the `kind` that you give a part, and the legend samples it as `shape:<kind>`. The letter, dot, colors and arrows stay the same on every shape.
+The drawing helper draws each shape from the `kind` that you give a part, and the legend samples it as `shape:<kind>`. The dot, colors, arrows and any letter stay the same on every shape.
 
 | The part is | It looks like | `kind` | Room outside its box |
 |---|---|---|---|
