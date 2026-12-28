@@ -63,7 +63,7 @@ Scan a page with its type: `python3 <skill>/scripts/scan_check.py --page "How-to
 - Draw one diagram at one level, and say what each arrow does with a verb. A reader who sees only the diagram still gets the point.
 - Name the type of each part in brackets, such as "[container]", and what each container is built with, as the [C4 notation](https://c4model.com/diagrams/notation) asks.
 - A container is [an application or a data store](https://c4model.com/abstractions/container). A script and a folder of files both count.
-- Draw each part as its [shape](../../../draw-figure/references/figures.md#shapes), and give it a letter. Keep that letter on every level: a part inside D is D1, and a part inside D1 is D1a.
+- Draw each part as its [shape](../../../draw-figure/references/figures.md#shapes), and give it a letter, as the table under the diagram uses them. Keep that letter on every level: a part inside D is D1, and a part inside D1 is D1a.
 - C4 asks for one-way lines. This standard wins there: draw a request and its reply as one arrow with two heads.
 - Put a table under the diagram with one row for each part. On the containers page and a component page, link each part to its folder in the code.
 - On the containers page, draw a frame round the parts of the system, and name the frame after it. A frame has no letter.
@@ -73,6 +73,7 @@ Scan a page with its type: `python3 <skill>/scripts/scan_check.py --page "How-to
 
 - Keep the order that GitHub names: [what the project does, why it is useful, how to start, where to get help and who maintains it](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes).
 - Show the most common install, the main flow as a diagram, and a table of what the project offers. Move longer material to its own page, and link it.
+- Show the context diagram with no letters, as the README does not use them. Draw it from the same script as the context page's copy, and save it as its own file.
 - When an install page exists, the README repeats only its most common route. No other fact sits on two pages.
 - Start the first example where a user starts, with what they type and what they then see.
 - A public repository can add a banner and badges above the first sentence. Use a badge only for a fact that a reader acts on: the license, the latest release, the test status or the docs.

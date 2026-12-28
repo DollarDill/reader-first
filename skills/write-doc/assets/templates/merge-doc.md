@@ -38,10 +38,19 @@ Contents:
 > [!IMPORTANT]
 > <What the evidence shows, in one sentence.>
 
-| | Run | Result |
-|---|---|---|
-| Before | `<the command>`, at `<the commit before the change>` | <The failing test or the output, quoted short> |
-| After | `<the command>`, at `<the branch's commit>` | <The passing test or the output, quoted short> |
+Before, at `<the commit before the change>`:
+
+```text
+$ <the command>
+<the failing test or the output, quoted short>
+```
+
+After, at `<the branch's commit>`:
+
+```text
+$ <the command>
+<the passing test or the output, quoted short>
+```
 
 ## 3 Merge danger
 > [!IMPORTANT]

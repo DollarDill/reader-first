@@ -1,18 +1,21 @@
 """The drawing helper: draws each reader-first figure to the house bar, and exports one .drawio.svg.
 
-The bar (figures.md, "How to draw it"): a purple letter badge on each part, a blue number badge on each flow,
-a status dot on each part (green exists today, amber new), two-way arrows for a flow that goes both ways,
+The bar (figures.md, "How to draw it"): a purple letter badge on each part, or on none of them, a blue number badge
+on each flow, a status dot on each part (green exists today, amber new), two-way arrows for a flow that goes both ways,
 and a framed legend with a sample of every mark.
 
 A part looks like the thing that it stands for: give part() a kind from KINDS, and the legend "shape:<kind>".
 With no kind, it is a plain box.
 
+A figure has letters only when its text uses them. Then every part has one: Doc("Name", 1100, 700), a letter for each
+part, and ("letter:A", "A part") in the legend. Any other figure has letters=False, as below.
+
 Usage, from a generator script:
     import drawio
-    d = drawio.Doc("Name", 1100, 700)
-    a = d.part(30, 240, 170, 110, "A", "You", "Brief, watch, decide", kind="person")
+    d = drawio.Doc("Name", 1100, 700, letters=False)
+    a = d.part(30, 240, 170, 110, None, "You", "Brief, watch, decide", kind="person")
     ...
-    d.legend(20, 600, 1060, [("shape:person", "A person"), ("letter:A", "A part"), ("number", "Step, in order")])
+    d.legend(20, 600, 1060, [("shape:person", "A person"), ("number", "Step, in order")])
     d.export("diagrams/name.drawio.svg")
 """
 import os
@@ -61,7 +64,9 @@ def part_style(accent=False, dashed=False, valign="middle"):
 
 
 class Doc:
-    def __init__(self, name, width, height):
+    def __init__(self, name, width, height, letters=True):
+        """letters=False leaves out every letter badge, for a figure whose text names no part by its letter."""
+        self.letters = letters
         self.name, self.width, self.height, self.cells, self.n = name, width, height, [], 2
         self.drawn = {}       # the id of each box and part: (its kind, or None, and its box), for the arrows
 
@@ -84,6 +89,10 @@ class Doc:
                           f'<mxPoint x="{dx}" y="{dy}" as="offset"/></mxGeometry></mxCell>')
 
     def badge(self, x, y, label, colour, size=22):
+        if colour == LETTER and not self.letters:
+            return None
+        if not label:
+            raise ValueError("a badge needs its letter or number: for a figure with no letters, use Doc(..., letters=False)")
         return self.box(x, y, size, size, label, badge_style(colour, 11 if len(label) < 2 else 9))
 
     def dot(self, x, y, colour):
@@ -224,6 +233,7 @@ class Doc:
 
     def legend(self, x, y, w, items, cols=3):
         """items: (kind, label). kinds: part, accent, dashed, dashedline, oneway, twoway, letter[:sample], number, exists, new, mark, nomark, meets, partly, misses, unknown, shape:<a kind from KINDS>."""
+        items = [i for i in items if self.letters or not i[0].startswith("letter")]
         row_h = 28
         rows = (len(items) + cols - 1) // cols
         h = 34 + rows * row_h
@@ -462,33 +472,70 @@ def _fit(cell, b, kind):
     return max(0, round(widest - room + 0.49)), max(0, round(lines * size * 1.2 - free + 0.49))
 
 
+def _vertices(root):
+    return [c for c in root.findall("mxCell") if c.get("vertex") == "1"]
+
+
+def _parts(vertices):
+    """Each part of a figure, as (its cell, its box)."""
+    return [(c, _box(c)) for c in vertices if _box(c) and c.get("parent") == "1"
+            and _is_part(_style(c.get("style")), c.get("value"))]
+
+
+def _letter_badges(vertices):
+    """Each letter badge, the legend's sample too, as (its letter, the x of its center, its y)."""
+    out = []
+    for c in vertices:
+        st, b = _style(c.get("style")), _box(c)
+        if b and "ellipse" in st and st.get("fillColor", "").upper() == LETTER.upper() and c.get("value"):
+            out.append((" ".join(_plain(c.get("value"))), b[0] + b[2] / 2, b[1] + b[3] / 2))
+    return out
+
+
+def _on_corner(badge, box):
+    return abs(badge[1] - box[0]) <= CORNER and abs(badge[2] - box[1]) <= CORNER
+
+
+def letters(text):
+    """The letters on the parts of a figure, from its .drawio XML or .drawio.svg. The legend's sample is not one."""
+    vertices = _vertices(_model_root(text))
+    return {badge[0] for badge in _letter_badges(vertices) if any(_on_corner(badge, b) for _, b in _parts(vertices))}
+
+
+def names(text):
+    """Each capital that names something in a figure's own words, such as the B of "Option B" or "B. Wait"."""
+    import re
+    lines = [" ".join(_plain(line)) for c in _model_root(text).iter("mxCell")
+             if _style(c.get("style")).get("fillColor") != LETTER
+             for line in re.split(r"<br\s*/?>", c.get("value") or "")]
+    return {m for line in lines for m in re.findall(r"^([A-Z])[.:)] |(?:^| )([A-Z])$", line) for m in m if m}
+
+
 def check_model(text):
-    """Test the diagram XML: a letter on each part, a dot and a legend sample for each kind of shape, a number on
+    """Test the diagram XML: a letter on every part or on none, a dot and a legend sample for each kind of shape, a number on
     each flow, a legend, and text contrast."""
     root = _model_root(text)
     cells = root.findall("mxCell")
     faults = []
-    vertices = [c for c in cells if c.get("vertex") == "1"]
-    letters, dots, samples = [], [], set()
+    vertices = _vertices(root)
+    badges, dots, samples = _letter_badges(vertices), [], set()
     for c in vertices:
         st, b = _style(c.get("style")), _box(c)
         samples.add(st.get("sample"))
         if b and "ellipse" in st and not c.get("value") and st.get("fillColor", "").upper() in (EXISTS, NEW):
             dots.append((b[0] + b[2] / 2, b[1] + b[3] / 2))
-        if b and "ellipse" in st and st.get("fillColor", "").upper() == LETTER.upper() and c.get("value"):
-            letters.append((b[0] + b[2] / 2, b[1] + b[3] / 2))
-    parts = []
-    boxes = [(c, _box(c)) for c in vertices if _box(c) and c.get("parent") == "1"
-             and _is_part(_style(c.get("style")), c.get("value"))]
-    for c, b in boxes:
-        parts.append((c, b))
+    parts = _parts(vertices)
+    lettered = any(_on_corner(badge, b) for badge in badges for _, b in parts)
+    if badges and not lettered:
+        faults.append("a letter badge is in the figure, and no part has one on its top-left corner")
+    for c, b in parts:
         kind, words = _style(c.get("style")).get("kind"), _words_of(c, b, vertices)
         name = " ".join(_plain(words.get("value")))[:40]
         holds = any(o is not c and b[0] <= ob[0] and b[1] <= ob[1] and ob[0] + ob[2] <= b[0] + b[2]
-                    and ob[1] + ob[3] <= b[1] + b[3] for o, ob in boxes)
+                    and ob[1] + ob[3] <= b[1] + b[3] for o, ob in parts)
         if not holds:          # a box that holds other parts is a group, and needs no letter
-            if not any(abs(x - b[0]) <= CORNER and abs(y - b[1]) <= CORNER for x, y in letters):
-                faults.append(f"part \"{name}\" has no letter badge on its top-left corner")
+            if lettered and not any(_on_corner(badge, b) for badge in badges):
+                faults.append(f"part \"{name}\" has no letter badge on its top-left corner, and other parts have one")
             if kind and not any(b[0] <= x <= b[0] + b[2] + CORNER and b[1] <= y <= b[1] + b[3] for x, y in dots):
                 faults.append(f"part \"{name}\" has no status dot")
             wider, taller = _fit(words, _box(words), kind) if kind else (0, 0)
@@ -496,7 +543,7 @@ def check_model(text):
                 if px:
                     faults.append(f"text \"{name}\" touches the edge of its {kind} shape: make it {px} px {way}, "
                                   f"or cut words")
-    drawn = dict.fromkeys(_style(c.get("style")).get("kind") for c, _ in boxes)
+    drawn = dict.fromkeys(_style(c.get("style")).get("kind") for c, _ in parts)
     faults += [f"the legend has no sample of the {kind} shape: add \"shape:{kind}\"" for kind in drawn
                if kind and kind not in samples]
     flows = [c for c in cells if c.get("edge") == "1" and c.get("source") and c.get("target")

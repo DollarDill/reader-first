@@ -522,15 +522,33 @@ def check_counts(lines):
                       f"(standard 6.1): {sentence[:90]}")
 
 
+# A code span that a reader can run: a known tool or a slash command with an argument, a script by its path, or any
+# program with a flag. "python 3.9" is a version, "git repository" a thing, and a tool's name alone a name.
+TOOLS = ("apt apt-get aws backlog bash brew bun cargo cat cd chmod claude codex copilot cp curl docker dotnet export gcloud "
+         "gemini gh git go gradle helm kubectl make mkdir mv mvn node npm npx pip pip3 pipx pnpm podman pytest python python3 "
+         "rm ruby sed sh source ssh sudo systemctl terraform uv uvx wget yarn zsh").split()
+NOT_A_COMMAND = r"(?!\d|[<>=~!]+ ?\d|(?:sure|to|of) |(?:image|repositor(?:y|ie)|repo|script|target|file|version)s?`)"
+COMMAND = re.compile(r"`(?:\$ )?(?:[A-Z_][A-Z0-9_]*=\S* )*(?:(?:%s) %s[^`]+|/[a-z][\w:-]* [^`]+|\.{1,2}/[^ `]*(?:\.sh| [^`]+)"
+                     r"|[a-z./~][\w./~-]*(?: [^`]*)? --?[A-Za-z][^`]*)`" % ("|".join(map(re.escape, TOOLS)), NOT_A_COMMAND))
+
+
+def check_commands(text):
+    """Standard 5.5: a command in a table wraps, and has no copy button, so it goes in a code block."""
+    for n, line in enumerate(page_lines(text), 1):
+        if line.lstrip("> ").startswith("|"):
+            for m in COMMAND.finditer(line):
+                print(f"  command L{n}: {m.group(0)} is in a table: put it in a code block (standard 5.5)")
+
+
 IMAGE = re.compile(r"!\[([^\]]*)\]\((<[^>]+>|[^)\s]+)\)")
 
 
-def drawio_check():
-    """drawio.check from the draw-figure skill beside this one, or None when it is not there."""
+def drawing_helper():
+    """The drawio module of the draw-figure skill beside this one, or None when it is not there."""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "draw-figure", "scripts"))
     try:
         import drawio
-        return drawio.check
+        return drawio
     except ImportError:
         return None
 
@@ -548,8 +566,9 @@ def check_figures(path, lines, typed, page=False):
     """Standard 5.1, 5.7 and 7: each figure is one .drawio.svg that meets the bar, under a "Figure N:" heading one
     level below its holder, with alt text and at most 5 notes. A typed document, bar a reference guide, has a lead
     figure: before its second numbered section, or anywhere for a decision doc. A page has no figure headings, its lead
-    figure sits above its first section, and a badge is not a figure (standard 9.13)."""
-    check = drawio_check()
+    figure sits above its first section, and a badge is not a figure (standard 9.13). Returns the figures, for
+    check_letters()."""
+    helper, drawn = drawing_helper(), []
     d = os.path.dirname(path)
     in_code, holder, figure_level, images = False, 1, None, []
     sections = [n for n, l in enumerate(lines, 1) if re.match(r"^## \d+", l)]
@@ -584,11 +603,14 @@ def check_figures(path, lines, typed, page=False):
             if not target.endswith(".drawio.svg") and not (page and target.endswith(".svg") and holds_drawio(local)):
                 print(f"  figure L{n}: {target!r} is not a .drawio.svg: draw it as one .drawio.svg (standard 7.7)")
                 continue
-            if check and os.path.exists(local):
+            if helper and os.path.exists(local):
                 try:
-                    faults = check(local)
+                    faults = helper.check(local)
+                    svg = open(local, encoding="utf-8").read()
+                    drawn.append((n, target, helper.letters(svg), helper.names(svg)))
                 except Exception as e:
                     faults = [f"the drawing helper cannot read it: {e}"]
+                    drawn.append(None)
                 for fault in faults:
                     print(f"  figure L{n}: {target}: {fault}")
             notes, k = 0, n
@@ -610,6 +632,66 @@ def check_figures(path, lines, typed, page=False):
         elif typed[0].lower() != "decision doc" and len(sections) > 1 and images[0] > sections[1]:
             print(f"  figure L{images[0]}: the first figure sits after section 2: put the lead figure under the "
                   f"main point (standard 5.1)")
+    return drawn
+
+
+# A letter that names a part, as in "(B)", "(B, 2)", "(A and B)", "B (2)" or "B sends 2 to C".
+LETTER_CITES = [re.compile(r) for r in (
+    r"(?P<before>[\w-]*)[ ,]*\((?P<a>[A-Z])(?:(?:, | and | to )(?P<b>[A-Z]))?(?=\)|, \d)",
+    r"(?<![\w/'-])(?P<a>[A-Z])(?= \(\d+\))",
+    r"(?<![\w/'-])(?P<a>[A-Z]) [a-z]+ \d+ to (?P<b>[A-Z])(?![\w/'-])")]
+# The first cell of a row that names a part, as in "| B. Queue |". On a page of code docs, C1 is a part inside C.
+LETTER_ROW, PAGE_ROW = re.compile(r"^\s*\| *(?P<a>[A-Z])\. "), re.compile(r"^\s*\| *(?P<a>[A-Z](?:\d+[a-z]?)?)\. ")
+
+
+def uses_letter(text, letter):
+    """True when the text names a part by its letter. "A" can be the article: it is a letter after a small word, as in
+    "to A and", before a word and a number, as in "A sends 2", or when no small word follows it."""
+    edge = rf"(?<![\w/'-]){re.escape(letter)}(?![\w/'-])"
+    if letter not in "AI":
+        return re.search(edge, text) is not None
+    return re.search(rf"(?<=[a-z] ){edge}|{edge}(?! [a-z])|{edge}(?= [a-z]+ \d)", text) is not None
+
+
+def cited_letters(line, page):
+    """The letters in a line that name parts. A letter that marks an option, or that shortens the word before it, as in
+    "Responsible (R)", names no part."""
+    for m in filter(None, [(PAGE_ROW if page else LETTER_ROW).match(line)]):
+        yield m.group("a")
+    for pattern in LETTER_CITES:
+        for m in pattern.finditer(line):
+            found = m.groupdict()
+            before = (found.get("before") or "").lower()
+            if before in ("option", "options", "either", "or", "choice") or before[:1] == found["a"].lower():
+                continue
+            yield from filter(None, (found["a"], found.get("b")))
+
+
+def check_letters(files):
+    """Standard 6.5: a figure has letters only when the text uses them, and the text uses only letters that a figure
+    has. The alt text does not count, as a reader who sees the figure does not see it. files: for each file of the
+    document, (its text, its figures, whether it is a page). A figure is (line, file, letters, names), or None when
+    the helper cannot read it."""
+    body, figures = [], []
+    for text, found, page in files:
+        figures += found
+        for n, line in enumerate(page_lines(text), 1):
+            if not line.startswith("#"):
+                line = re.sub(r"\]\([^)]*\)|<?https?://\S+", "]", CODE_SPAN.sub("", IMAGE.sub("", line)))
+                body.append((n, line, page))
+    text = "\n".join(line for _, line, _ in body)
+    readable = [f for f in figures if f]
+    for n, target, letters, _ in readable:
+        if letters and not any(uses_letter(text, letter) for letter in letters):
+            print(f"  figure L{n}: {target} has letters that the text does not use: draw it with letters=False "
+                  f"(standard 6.5)")
+    if not figures or len(readable) < len(figures):
+        return
+    known = {letter for _, _, letters, names in readable for letter in letters | names}
+    for n, line, page in body:
+        for letter in dict.fromkeys(cited_letters(line, page)):
+            if letter not in known:
+                print(f"  figure L{n}: the text names part {letter}, and no figure has that letter (standard 6.5)")
 
 
 def opens_with_steps(lines, sections):
@@ -689,10 +771,10 @@ def check_document_form(lines):
             print(f"  contents L{label}: no linked sections under the Contents: line")
 
 
-def check(path, references=True, length=True, page=None):
-    """page: the (type name, limits) of a page in the docs of a codebase, or None for a document."""
+def check(path, references=True, length=True, page=None, letters=True):
+    """Returns the file as check_letters() takes it, and runs that check unless letters is False. page: the (type name, limits) of a page in the docs of a codebase, or None for a document."""
     d = os.path.dirname(path)
-    text = open(path).read()
+    source = text = open(path).read()
     lines = page_lines(text) if page else text.splitlines()
     text = "\n".join(lines) if page else text
     slugs = heading_slugs(text)
@@ -758,7 +840,10 @@ def check(path, references=True, length=True, page=None):
     check_repeated_faults(path, lines, text, page=page is not None)
     check_research(lines, length_checked=typed is not None)
     check_counts(lines)
-    check_figures(path, lines, typed, page=page is not None)
+    check_commands(source)
+    this_file = source, check_figures(path, lines, typed, page=page is not None), page is not None
+    if letters:
+        check_letters([this_file])
     check_task_ids(path, lines)
 
     contents = contents_lines(lines)
@@ -782,6 +867,7 @@ def check(path, references=True, length=True, page=None):
         body = [l for l in parts[i + 1].splitlines() if l.strip() and l.strip() != "---"]
         first = body[0] if body else "(empty)"
         print(f"    {parts[i][:44]:46}| {first[:80]}")
+    return this_file
 
 
 args = sys.argv[1:]
@@ -803,11 +889,13 @@ if "--page" in args:
 if args[:1] == ["--document"]:
     files = args[1:]
     POOLED_TEXT = "\n".join(open(p).read() for p in files)
+    parts = []
     for p in files:
-        check(p, references=False, length=False)
+        parts.append(check(p, references=False, length=False, letters=False))
         if publish:
             check_publish(p, open(p).read().splitlines())
     print(f"== document of {len(files)} files")
+    check_letters(parts)    # a letter keeps one meaning across the document's figures
     # The parts are one document, so the length counts them together, up to the first Appendix or References.
     words = 0
     for p in files:
