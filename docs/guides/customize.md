@@ -41,6 +41,7 @@ Do this when your team has its own form for a document, its own sources, or its 
 
 - To change a built-in file, start from a copy: the [templates](../../skills/write-doc/assets/templates/), [`sources.md`](../../skills/research-sources/references/sources.md) or [`publish.md`](../../skills/publish-doc/references/publish.md). In a template, delete the "Follow section" line and the row in References: those links work only inside the plugin.
 - To add a type, use a new name, such as `templates/release-announcement.md`. Say in a comment when to use it and who reads it.
+- `ways-of-working.md` also holds [the settings of the skills that run your work](work-settings.md).
 - `ways-of-working.md` is free text under headings. Start with what you repeat to your agent most:
 
   ```markdown

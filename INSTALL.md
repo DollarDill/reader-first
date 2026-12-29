@@ -1,16 +1,18 @@
 # Install reader-first
 
-You need Python 3.8 or newer, git, and one of three coding agents: Claude Code, Codex or GitHub Copilot CLI.
+You need Python 3.8 or newer, git, and one of the three supported coding agents: Claude Code, Codex or GitHub Copilot CLI. If you run into a problem on any of them, [open an issue](https://github.com/DollarDill/reader-first/issues).
 
-![Pick the agent that you use: Claude Code, where full sessions run, or Codex or Copilot CLI, where the install is tested. Install the plugin, then start a new session and ask for a document](docs/assets/install.drawio.svg)
+![Pick the agent that you use: Claude Code, Codex or Copilot CLI. Install the plugin, then start a new session and ask for a document](docs/assets/install.drawio.svg)
 
 For figures, also install the [draw.io app](https://www.drawio.com/). Without it, the agent writes the text but cannot draw.
 
-Each install, update and remove command on this page ran on macOS.
+To track your work on a board, you also need [Backlog.md](https://github.com/MrLesk/Backlog.md). You can use every skill without one.
+
+Each install, update and remove command for the plugin ran on macOS.
 
 ## Claude Code
 
-Tested with full sessions. These commands ran on version 2.1.358.
+These commands ran on version 2.1.358.
 
 ```bash
 claude plugin marketplace add DollarDill/reader-first
@@ -19,18 +21,18 @@ claude plugin install reader-first@dollardill
 
 ## Codex
 
-These commands ran on version 0.180.0. Full sessions are not tested yet, so [tell us](https://github.com/DollarDill/reader-first/issues) if one fails.
+These commands ran on version 0.180.0.
 
 ```bash
 codex plugin marketplace add DollarDill/reader-first
 codex plugin add reader-first@dollardill
 ```
 
-Codex can ask you to review a hook. It is [one script](skills/writing-standard/scripts/ways_of_working.py) that adds your own [working habits](docs/guides/customize.md#what-each-file-sets) to each session. Trust it with `/hooks`, or skip it if you have no such file.
+Codex can ask you to review a hook. It runs two scripts at the start of a session. [One](skills/writing-standard/scripts/ways_of_working.py) adds your own [working habits](docs/guides/customize.md#what-each-file-sets). [The other](hooks/session_context.py) adds the rules for [running work](docs/guides/run-your-work.md), once you have set that up. Trust them with `/hooks`. If you only write documents and have no habits file, you can skip them.
 
 ## GitHub Copilot CLI
 
-These commands ran on version 1.0.129. Full sessions are not tested yet, so [tell us](https://github.com/DollarDill/reader-first/issues) if one fails.
+These commands ran on version 1.0.129.
 
 ```bash
 copilot plugin marketplace add DollarDill/reader-first
@@ -44,6 +46,8 @@ Start a new session in a folder with a text file of notes, and ask:
 > Turn notes.md into a decision doc for the person who decides
 
 The agent loads the `writing-standard` skill, then writes a new Markdown file beside your notes.
+
+To plan, build and hand off work too, [set it up once](docs/guides/run-your-work.md).
 
 ## Update
 

@@ -1,5 +1,4 @@
-"""Each document type names its References section, and so does the research guide's Report step
-(writing-guide-pgox).
+"""Each document type names its References section, and so does the research guide's Report step.
 
 Rule 6.7 (The References list) and the page order (5.1) require a References section in every document.
 An agent that follows only a type file, or only section 8 of the research guide, must still meet that
