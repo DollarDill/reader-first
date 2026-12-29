@@ -1,7 +1,7 @@
 {
   "name": "reader-first",
-  "version": "0.7.0",
-  "description": "Your coding agent writes documents that a busy reader can scan, trust and act on, and runs the work behind them, from a plan to a merge that you approve.",
+  "version": "0.7.1",
+  "description": "Your coding agent writes, reviews and researches documents that a busy reader can scan, trust and act on, with a source for each fact.",
   "author": {
     "name": "Dillon Frawley"
   },
@@ -13,9 +13,6 @@
     "documentation",
     "research",
     "diagrams",
-    "templates",
-    "planning",
-    "test-driven-development",
-    "handoff"
+    "templates"
   ]
 }
