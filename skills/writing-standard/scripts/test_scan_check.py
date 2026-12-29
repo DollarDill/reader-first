@@ -259,7 +259,7 @@ def length_lines(out):
 
 
 class TypeLengthCheck(unittest.TestCase):
-    """Standard 9: each type's length limit counts the words before the Appendix."""
+    """Standard 9: each type's length limit counts the words before the Appendix (writing-guide-ivt)."""
 
     def test_decision_doc_over_its_limit_is_flagged(self):
         self.assertEqual(length_lines(typed("Decision doc", 603)),

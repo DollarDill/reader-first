@@ -2,12 +2,12 @@
 
 The method is plain text that your agent reads. The scripts test what a script can test, so that the agent's judgment goes to the rest.
 
-![The agent runs the start-up hook, which reads your settings. It loads one of 21 skills, which leads to the rules and templates. The agent runs the test scripts, which also look for your settings, and the drawing helper, which uses draw.io](../assets/architecture/containers.drawio.svg)
+![The agent runs the start-up hook, which reads your settings. It loads one of nine skills, which leads to the rules and templates. The agent runs the test scripts, which also look for your settings, and the drawing helper, which uses draw.io](../assets/architecture/containers.drawio.svg)
 
 | Part | Job | Built with | Code |
 |---|---|---|---|
-| C1. Start-up hook | Adds your working habits to each session, and the steps for work after you set it up | JSON, Python | [`hooks/`](../../hooks/), [`ways_of_working.py`](../../skills/writing-standard/scripts/ways_of_working.py) |
-| C2. 21 skills | Say what to do for each kind of request, and in which order | Markdown | [`skills/`](../../skills/) |
+| C1. Start-up hook | Adds your working habits to each session | JSON, Python | [`hooks/hooks.json`](../../hooks/hooks.json), [`ways_of_working.py`](../../skills/writing-standard/scripts/ways_of_working.py) |
+| C2. Nine skills | Say what to do for each kind of request, and in which order | Markdown | [`skills/`](../../skills/) |
 | C3. Rules and templates | Hold the writing standard, the research guide and a template for each type | Markdown | [`references/`](../../skills/writing-standard/references/), [`templates/`](../../skills/write-doc/assets/templates/) |
 | C4. Test scripts | Find your settings, test a document, and number its sources | Python | [`scripts/`](../../skills/writing-standard/scripts/) |
 | C5. Drawing helper | Draws a figure, and refuses one that is hard to read | Python | [`drawio.py`](../../skills/draw-figure/scripts/drawio.py) |
@@ -23,11 +23,9 @@ The method is plain text that your agent reads. The scripts test what a script c
 
 ## Good to know
 
-- Nine skills write and research. Twelve run the work. The start-up hook says nothing about them until you [set them up](../guides/run-your-work.md#set-it-up-once).
-- `writing-standard`, `research-sources` and `router` only pick the next skill.
-- The work skills read your settings through one script, [`settings.py`](../../skills/writing-standard/scripts/settings.py). It refuses a command that a project's own file names.
+- `writing-standard` and `research-sources` only pick the next skill. The other seven do the work.
 - Codex runs the hook only after you review and trust it, with `/hooks`. Until then, the agent finds your habits file through the lookup script.
-- The hook adds text only from your own folder and from the plugin. A project's settings can choose which of the plugin's rules it shows, so a repository that you clone cannot add text of its own.
+- The hook reads only your own folder, never the project's. A repository that you clone cannot add text to every session.
 - No setting replaces the [safety rules](../../skills/writing-standard/references/safety.md) on passwords and publishing.
 - The scripts use only what comes with Python. They install nothing.
 
