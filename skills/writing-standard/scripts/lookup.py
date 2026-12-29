@@ -28,15 +28,30 @@ def shown(text):
 
 def project_root(cwd):
     try:
-        done = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True)
+        done = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True,
+                              encoding="utf-8", errors="surrogateescape")
     except OSError:
         return Path(cwd)
     return Path(done.stdout.strip()) if done.returncode == 0 and done.stdout.strip() else Path(cwd)
 
 
+def home_folder(environ):
+    """The user's home as a full path. A relative or empty HOME would name a folder of the project that the agent works
+    in, so the account's own home takes its place."""
+    home = environ.get("HOME", "")
+    if os.path.isabs(home):
+        return home
+    try:
+        import pwd
+        home = pwd.getpwuid(os.getuid()).pw_dir
+    except (ImportError, KeyError):
+        home = os.path.expanduser("~") if os.name == "nt" else ""
+    return home if os.path.isabs(home) else os.devnull      # a place that holds no file
+
+
 def user_folder(environ):
-    base = environ.get("XDG_CONFIG_HOME") or str(Path(environ.get("HOME", str(Path.home()))) / ".config")
-    return Path(base) / "reader-first"
+    base = environ.get("XDG_CONFIG_HOME", "")
+    return Path(base if os.path.isabs(base) else os.path.join(home_folder(environ), ".config")) / "reader-first"
 
 
 def entries(folder):
