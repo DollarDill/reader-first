@@ -7,6 +7,7 @@ templates were first proven on the docs of beads-superpowers.
 
 Run: python3 -m unittest skills/test_codebase_docs.py
 """
+import os
 import re
 import subprocess
 import sys
@@ -84,7 +85,8 @@ class CodebaseDocs(unittest.TestCase):
                 text = re.sub(r"\]\([^)]*\)", "](a.drawio.svg)", text)
                 doc = Path(tmp) / "page.md"
                 doc.write_text(re.sub(r"<([^<>]*)>", "word", text))
-                out = subprocess.run([sys.executable, str(SCAN), "--page", name, str(doc)], capture_output=True, text=True)
+                out = subprocess.run([sys.executable, str(SCAN), "--page", name, str(doc)], capture_output=True, text=True,
+                                     env=dict(os.environ, XDG_CONFIG_HOME=os.devnull))
                 self.assertEqual(out.returncode, 0, out.stderr)
                 body = out.stdout.split("  first lines:")[0]
                 self.assertNotRegex(body, r"(?m)^  (page|figure|number|contents|takeaway|references|bold|name|acronym)\b")

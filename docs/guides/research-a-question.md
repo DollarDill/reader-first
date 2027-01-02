@@ -13,8 +13,11 @@ Do this when an answer needs proof, or when you doubt a page. You end with an an
 
    > Is docs/deploy.md still right?
 
-3. Read the answer. A question with several findings gives a research document, with a confidence level for each finding. An old page gives a verdict for each claim.
-4. Look for the word UNRESOLVED. It marks what the agent did not manage to prove, and says where it looked.
+3. Read the answer:
+   - Several findings give one page: the answer, a picture, and a table with each source.
+   - A second file, `<name>.proof.md`, holds the evidence and how sure the agent is.
+   - An old page gives a verdict for each claim.
+4. Look in the second file for the word UNRESOLVED. It marks what the agent did not manage to prove, and says where it looked.
 5. Open the links behind the facts that matter most to you.
 
 ## When the agent looks in the wrong place

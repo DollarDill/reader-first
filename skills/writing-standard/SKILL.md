@@ -5,6 +5,10 @@ description: Write, edit and review business and technical documents and their f
 
 # Writing standard
 
+```text
+request ──► lookup ──► one row below ──► that skill ──► it opens the files
+```
+
 Who starts it: the agent.
 
 ## Load
@@ -13,17 +17,23 @@ Who starts it: the agent.
 
 ## Route
 
-Before you route, read [lookup.md](references/lookup.md) and run its lookup, unless this conversation already holds its result. Then route at once: the phase skill opens and searches the input files.
+Before you route, run the lookup of [lookup.md](references/lookup.md), unless you have it. Then route at once: the phase skill opens and searches the input files.
 
-Find the request below, and run the skill on its row. Each row names the skill and the fallback for a harness that cannot load a skill from a skill.
+Run the skill on the request's row. When your harness cannot load a skill from a skill, read the file in the last column.
 
-- Write a new document, or turn notes into one: run the `choose-doc-type` skill. If your harness cannot load a skill from a skill, read `../choose-doc-type/SKILL.md`, relative to this skill's folder, and follow it. Then run the `write-doc` skill, with the fallback `../write-doc/SKILL.md`.
-- Write or rewrite a README, or another page of a codebase's docs: take the same two skills as a new document, for each page. A small fix to such a page is an edit.
-- Edit, shorten or restructure a document: run the `write-doc` skill in edit mode, which skips the draft steps. If your harness cannot load a skill from a skill, read `../write-doc/SKILL.md`, relative to this skill's folder, and follow it.
-- Draw a figure: run the `draw-figure` skill. If your harness cannot load a skill from a skill, read `../draw-figure/SKILL.md`, relative to this skill's folder, and follow it.
-- Review a document against the standard: run the `review-doc` skill. If your harness cannot load a skill from a skill, read `../review-doc/SKILL.md`, relative to this skill's folder, and follow it.
-- Prepare a document to publish: run the `publish-doc` skill. If your harness cannot load a skill from a skill, read `../publish-doc/SKILL.md`, relative to this skill's folder, and follow it.
-- Simple English, or Simple Technical English (STE): run the `write-doc` skill, and its Simple English path. If your harness cannot load a skill from a skill, read `../write-doc/SKILL.md`, relative to this skill's folder, and follow it.
-- The main point needs facts that you do not have: run the `research-sources` skill. If your harness cannot load a skill from a skill, read `../research-sources/SKILL.md`, relative to this skill's folder, and follow it.
+| The request | Run | Or read |
+|---|---|---|
+| Write a new document, or turn notes into one | `choose-doc-type`, then `write-doc` | `../choose-doc-type/SKILL.md`, then `../write-doc/SKILL.md` |
+| Write or rewrite a README, or a page of a codebase's docs | The same two, for each page. A small fix is an edit | The same two |
+| Edit, shorten or restructure a document | `write-doc`, in edit mode | `../write-doc/SKILL.md` |
+| Draw a figure | `draw-figure` | `../draw-figure/SKILL.md` |
+| Review a document against the standard | `review-doc` | `../review-doc/SKILL.md` |
+| Prepare a document to publish | `publish-doc` | `../publish-doc/SKILL.md` |
+| Simple English, or Simple Technical English (STE) | `write-doc`, and its Simple English path | `../write-doc/SKILL.md` |
+| The main point needs facts that you do not have | `research-sources` | `../research-sources/SKILL.md` |
 
-A request that says "review", "what to fix" or "don't edit" is a review. A request that says "rewrite", "apply", "edit", "shorten" or "restructure" is an edit. Ask the owner only when it says both or neither.
+| They say | It is |
+|---|---|
+| "Review", "what to fix" or "don't edit" | A review |
+| "Rewrite", "apply", "edit", "shorten" or "restructure" | An edit |
+| Both, or neither | A question for the owner |

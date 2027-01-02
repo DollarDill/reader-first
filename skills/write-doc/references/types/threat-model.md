@@ -27,4 +27,4 @@ Rate the residual risk of each threat on the risk matrix that your organization 
 6. Change a rating only for a reason that the bands give. Never lower a rating to avoid a block: a rating that understates the risk misleads the person who accepts it.
 7. Mark a gap in a platform that every product shares as out of band. Raise it with the platform's owner, who holds its rating.
 
-End the threat model with References: each source that a threat, a response or a rating band links, such as the STRIDE and OWASP pages, as [The References list](../../../writing-standard/references/rules.md#67-the-references-list) sets.
+End the threat model with References: each source that a threat, a response or a rating band links, such as the STRIDE and OWASP pages, as [The References list](../../../writing-standard/references/evidence.md#67-the-references-list) sets.

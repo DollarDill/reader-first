@@ -12,7 +12,7 @@
 
 Follow [section 9.5 of the standard](../../references/types/prd.md#95-prd) for this type.
 
-Owner: <name> | Date: <YYYY-MM-DD> | Review by: <YYYY-MM-DD> | Status: DRAFT | Reader: the product team
+Project: <name> | Owner: <name> | Date: <YYYY-MM-DD> | Review by: <YYYY-MM-DD> | Status: DRAFT | Reader: the product team
 
 <The goal, its success measure and the target release.>
 

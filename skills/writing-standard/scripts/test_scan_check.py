@@ -5,6 +5,7 @@ Run: python3 -m unittest discover -s <skill>/scripts
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -12,7 +13,7 @@ import unittest
 
 SCRIPT = pathlib.Path(__file__).with_name("scan_check.py")
 
-HEADER = "# Title\n\nOwner: D. Frawley | Date: 2026-11-16 | Review by: 2027-02-16 | Status: DRAFT | Reader: the approver\n\n"
+HEADER = "# Title\n\nProject: rollout | Owner: D. Frawley | Date: 2026-11-16 | Review by: 2027-02-16 | Status: DRAFT | Reader: the approver\n\n"
 PRONOUN_HEADER = HEADER.replace("the approver", "the approver and the engineers she leads")
 
 
@@ -196,6 +197,151 @@ class ResearchDocumentShapeCheck(unittest.TestCase):
         self.assertIn("broken anchors []", out, out)
 
 
+JAMS_PAGE = """Most of the jams are at Orrin.
+
+## Figure 1: Orrin jams most
+
+![Orrin jams most](a.drawio.svg)
+
+| What we found | Source |
+|---|---|
+| Orrin had 23 jams | [The log](log.csv) |
+| Open: what causes them? | Open one machine |
+"""
+
+
+class ResearchPage(unittest.TestCase):
+    """The owner's yes of 2027-01-01: one page with an answer, a picture and a table. The proof is a file for agents."""
+
+    def scan(self, body=JAMS_PAGE, proof="x.proof.md", *flags):
+        files = {"x.md": HEADER.replace("# Title", "# Jams: Research document") + body, "log.csv": "1\n"}
+        if proof:
+            files[proof] = HEADER + "## Findings\n\n" + "\n".join(GOOD_FINDING)
+        return run_in(files, *flags, "x.md")
+
+    def test_a_page_of_the_form_passes_with_no_contents_callout_or_references(self):
+        out = self.scan()
+        for name in ("research", "references", "contents", "number", "takeaway", "project"):
+            self.assertEqual([], hits(out, name), out)
+
+    def test_each_finding_links_its_source(self):
+        out = self.scan(JAMS_PAGE.replace("[The log](log.csv)", "The log"))
+        self.assertIn("links no source", hits(out, "research")[0])
+
+    def test_an_open_row_says_what_settles_it(self):
+        out = self.scan(JAMS_PAGE.replace("Open one machine", ""))
+        self.assertIn("what settles it", hits(out, "research")[0])
+
+    def test_a_page_with_no_table_a_section_or_no_proof_is_a_fault(self):
+        self.assertIn("no table of findings", "".join(hits(self.scan("The answer.\n"), "research")))
+        self.assertIn("proof file", "".join(hits(self.scan(JAMS_PAGE + "\n## 2 Gaps\n\nNone.\n"), "research")))
+        self.assertIn("x.proof.md", "".join(hits(self.scan(proof=None), "research")))
+
+    def test_over_seven_findings_split_the_question(self):
+        rows = "| Orrin had 23 jams | [The log](log.csv) |\n"
+        self.assertIn("over 7", "".join(hits(self.scan(JAMS_PAGE.replace(rows, rows * 8)), "research")))
+
+    def test_an_open_row_does_not_count_and_the_owner_is_a_source(self):
+        row = "| Orrin had 23 jams | [The log](log.csv) |\n"
+        self.assertEqual([], hits(self.scan(JAMS_PAGE.replace(row, row * 7)), "research"))
+        self.assertEqual([], hits(self.scan(JAMS_PAGE.replace("[The log](log.csv)", "(owner, 2026-12-30)")), "research"))
+
+    def test_what_the_page_leaves_out_is_a_fault_at_any_level(self):
+        for extra, words in (("\n### Gaps\n\nNone.\n", "proof file"), ("\n> [!IMPORTANT]\n> Look.\n", "callout"),
+                             ("\n![Again](a.drawio.svg)\n", "2 figures")):
+            self.assertIn(words, "".join(hits(self.scan(JAMS_PAGE + extra), "research")), extra)
+        self.assertEqual([], hits(self.scan(JAMS_PAGE + "\n```text\n## no heading\n```\n"), "research"))
+
+    def test_a_near_miss_in_the_last_header_still_tests_the_rows(self):
+        out = self.scan(JAMS_PAGE.replace("| Source |", "| **Sources** |").replace("[The log](log.csv)", "The log"))
+        self.assertIn("links no source", "".join(hits(out, "research")))
+
+    def test_an_empty_proof_and_the_older_form_are_named(self):
+        files = {"x.md": HEADER.replace("# Title", "# Jams: Research document") + JAMS_PAGE, "x.proof.md": "", "log.csv": "1\n"}
+        self.assertIn("no findings", "".join(hits(run_in(files, "x.md"), "research")))
+        old = run("## 1 Findings\n\n### F1. It holds\n", header=HEADER.replace("# Title", "# A: Research document"))
+        self.assertIn("older form", "".join(hits(old, "research")))
+
+    def review(self, name, files, *flags):
+        with tempfile.TemporaryDirectory() as d:
+            for file, text in files.items():
+                (pathlib.Path(d) / file).write_text(text)
+            return subprocess.run([sys.executable, str(SCRIPT), "--review", "--type", "Research document", *flags,
+                                   str(pathlib.Path(d) / name)], capture_output=True, text=True, env=isolated_env(d))
+
+    def test_the_review_asks_for_no_figure_in_the_proof_file(self):
+        done = self.review("x.proof.md", {"x.proof.md": HEADER + "## Findings\n\n" + "\n".join(GOOD_FINDING)})
+        self.assertEqual(0, done.returncode, done.stdout)
+
+    def test_the_named_type_holds_when_the_title_names_none(self):
+        self.assertIn("x.proof.md", "".join(hits(self.review("x.md", {"x.md": HEADER + JAMS_PAGE}).stdout, "research")))
+
+    def test_a_flagged_cause_says_that_another_word_is_no_fix(self):
+        out = self.review("x.md", {"x.md": HEADER + "The row is wet because the fishmonger hoses down.\n"}).stdout
+        self.assertIn("is no fix", "".join(hits(out, "cause")))
+
+    def test_a_row_with_a_source_is_sourced(self):
+        text = HEADER + JAMS_PAGE.replace("Orrin had 23 jams |", "Orrin had 23 jams. That is 50% of all |")
+        self.assertEqual([], hits(self.review("x.md", {"x.md": text}).stdout, "claim"))
+
+    def test_the_proof_file_keeps_the_count_and_the_advice_checks(self):
+        text = (HEADER + "## Findings\n\n" + "\n".join(GOOD_FINDING) + "\n## Implications\n\n- We recommend 14 of them.\n\n"
+                "## Appendix\n\n### EV-01. The count\n\n14.\n")
+        out = run_in({"x.proof.md": text}, "x.proof.md")
+        self.assertTrue(hits(out, "count"), out)
+        self.assertIn("in Implications", "".join(hits(out, "research")))
+
+    def test_the_proof_file_needs_no_contents_callout_or_table(self):
+        out = run_in({"x.proof.md": HEADER + "## Findings\n\n" + "\n".join(GOOD_FINDING)}, "x.proof.md")
+        for name in ("research", "contents", "number", "takeaway"):
+            self.assertEqual([], hits(out, name), out)
+        bad = run_in({"x.proof.md": HEADER + "## Findings\n\n### F1. It holds\n\nIt is old.\n"}, "x.proof.md")
+        self.assertIn("no HIGH, MEDIUM or LOW confidence", bad)
+
+
+class ProjectInTheHeaderLine(unittest.TestCase):
+    """The owner, 2027-01-01: "make the project name in all docs metadata from now on"."""
+
+    def test_a_header_line_names_the_project_first(self):
+        self.assertEqual([], hits(run("Text.\n"), "project"))
+        for header in ("Owner: D | Date: 2027-01-01", "Owner: D | Project: x", "Project: <name> | Owner: D", "Project:  | Owner: D"):
+            with self.subTest(header=header):
+                self.assertTrue(hits(run("Text.\n", header=f"# Title\n\n{header} | Status: DRAFT\n\n"), "project"))
+
+    def test_a_typed_document_with_no_header_line_is_a_fault_and_a_merge_doc_is_not(self):
+        self.assertTrue(hits(run("Text.\n", header="# A: Plan\n\n"), "project"))
+        for header in ("# A: Merge doc\n\n", "# Notes\n\n", "# A: Merge doc\n\nOwner: D | Status: DRAFT\n\n"):
+            self.assertEqual([], hits(run("Text.\n", header=header), "project"))
+
+    def test_a_review_does_not_end_while_the_header_line_lacks_the_project(self):
+        for owner, code in (("Owner: D", 3), ("Date: 2027-01-01 | Owner: D", 3), ("**Owner:** D | **Date:** 2027", 3), ("**Owner**: D | Date: 2027", 3),
+                            ("Review by: Fri | Owner: D", 3), ("Date: 2027-01-01 | Reader: the owner", 3),
+                            ("Project: x | Date: 2027-01-01", 0), ("**Project:** x | **Owner:** D", 0), ("**Project**: x | Owner: D", 0),
+                            ("Project: x | Date: 2027 | Owner: D", 0), ("Project: x | Owner: D", 0)):
+            with tempfile.TemporaryDirectory() as d:
+                doc = pathlib.Path(d) / "doc.md"
+                doc.write_text(f"# A: Handoff\n\n{owner} | Status: DRAFT\n\nText.\n")
+                done = subprocess.run([sys.executable, str(SCRIPT), "--review", "--type", "Handoff", str(doc)], capture_output=True,
+                                      text=True, env=isolated_env(d))
+            self.assertEqual(code, done.returncode, done.stdout)
+
+    def test_a_line_of_links_and_a_table_are_no_header_line(self):
+        with tempfile.TemporaryDirectory() as d:
+            doc = pathlib.Path(d) / "README.md"
+            doc.write_text("# A\n\nStatus: beta | [Docs](README.md)\n\n| Step | Owner: |\n|---|---|\n| One | D |\n")
+            out = subprocess.run([sys.executable, str(SCRIPT), "--page", "README", str(doc)], capture_output=True, text=True,
+                                 env=isolated_env(d)).stdout
+        self.assertNotIn("an owner line", out)
+
+    def test_a_proof_file_has_a_header_line(self):
+        self.assertTrue(hits(run_in({"x.proof.md": "# A\n\n## Findings\n"}, "x.proof.md"), "project"))
+
+    def test_the_header_line_is_no_prose_with_the_project_in_it(self):
+        out = run("Text.\n", header="# A: Plan\n\nProject: x | Owner: J. Smith | Status: DRAFT\n\n")
+        self.assertEqual([], hits(out, "name"))
+        self.assertIn("length: 1 words", out)
+
+
 class NoReferencesMode(unittest.TestCase):
     def run_document(self, *flags):
         with tempfile.TemporaryDirectory() as d:
@@ -205,7 +351,7 @@ class NoReferencesMode(unittest.TestCase):
             b.write_text("# Part B\n\nContents: [1 Finish](#1-finish)\n\n## 1 Finish\n\n"
                          "> [!IMPORTANT]\n> Point B.\n\nSee [part A](a.md).\n")
             out = subprocess.run([sys.executable, str(SCRIPT), *flags, str(a), str(b)],
-                                 capture_output=True, text=True)
+                                 capture_output=True, text=True, env=isolated_env(d))
             return out.stdout
 
     def test_no_references_skips_references_test(self):
@@ -228,7 +374,7 @@ class PooledAcronymExpansion(unittest.TestCase):
             a.write_text(self.A)
             b.write_text(self.B)
             out = subprocess.run([sys.executable, str(SCRIPT), *flags, str(a), str(b)],
-                                 capture_output=True, text=True).stdout
+                                 capture_output=True, text=True, env=isolated_env(d)).stdout
             return [l for l in out.splitlines() if l.strip().startswith("acronym")]
 
     def test_document_mode_pools_expansions_across_files(self):
@@ -259,7 +405,7 @@ def length_lines(out):
 
 
 class TypeLengthCheck(unittest.TestCase):
-    """Standard 9: each type's length limit counts the words before the Appendix (writing-guide-ivt)."""
+    """Standard 9: each type's length limit counts the words before the Appendix."""
 
     def test_decision_doc_over_its_limit_is_flagged(self):
         self.assertEqual(length_lines(typed("Decision doc", 603)),
@@ -311,22 +457,13 @@ class TypeLengthCheck(unittest.TestCase):
         limits = mod.type_limits()
         self.assertEqual(limits["decision doc"], ("Decision doc", [600]))
         self.assertNotIn("one-pager", limits)
-        self.assertEqual(limits["research document"], ("Research document", [750]))
+        self.assertEqual(limits["research document"], ("Research document", [400]))
         self.assertEqual(limits["design document"], ("Design document", [750, 5000]))
         self.assertEqual(limits["prd"], ("PRD", [750]))
         self.assertEqual(limits["brd"], ("BRD", [1000]))
         self.assertEqual(limits["knowledge-sharing explainer"], ("Knowledge-sharing explainer", [1000]))
         self.assertEqual(limits["reference guide"], ("Reference guide", []))
         self.assertEqual(len(limits), 18, sorted(limits))
-
-    def test_titled_research_document_reports_its_length_once(self):
-        table = ["The job runs once a day.", "", "| Finding | Confidence | Why it matters |", "|---|---|---|",
-                 "| [F1. The job runs once a day](#f1-the-job-runs-once-a-day) | HIGH | A missed run waits a day |"]
-        filler = ["- " + " ".join(["word"] * 800) + " ([F1](#f1-the-job-runs-once-a-day))."]
-        out = run(research(table, GOOD_FINDING, filler),
-                  header=HEADER.replace("# Title", "# Job schedule: Research document"))
-        self.assertEqual(out.count("over the 750") + out.count("over 750"), 1, out)
-        self.assertIn("over the 750 for a Research document", out)
 
     def test_document_mode_counts_the_parts_together(self):
         with tempfile.TemporaryDirectory() as d:
@@ -335,7 +472,7 @@ class TypeLengthCheck(unittest.TestCase):
             b.write_text("# Part two\n\n" + " ".join(["word"] * 350) + "\n\n## Appendix\n\n" + "extra " * 50 + "\n")
             c.write_text("# Part three\n\n" + " ".join(["extra"] * 400) + "\n")
             out = subprocess.run([sys.executable, str(SCRIPT), "--document", "--no-references", str(a), str(b), str(c)],
-                                 capture_output=True, text=True).stdout
+                                 capture_output=True, text=True, env=isolated_env(d)).stdout
         self.assertEqual(length_lines(out),
                          ["  length: 700 words before the Appendix, over the 600 for a Decision doc: cut it to the "
                           "limit (standard 9)"])
@@ -903,6 +1040,413 @@ class FileSizeTest(unittest.TestCase):
     def test_counts_bytes_and_not_characters(self):
         out = run_in({"doc.md": self.of_size(61 * 1024 + 3, fill="\u2192")}, "doc.md")
         self.assertEqual(1, len(hits(out, "size")))
+
+
+STYLE = ("size", "length", "page", "takeaway", "number", "contents", "bold", "word", "voice", "pronoun", "name", "spelling",
+         "acronym", "research", "command", "figure", "list", "project")
+FIXED = ("references", "cite", "code", "count", "local", "task ID", "claim", "cause", "type")
+EVERY_FAULT = HEADER.replace("Project: rollout | ", "") + """## Body
+
+The colour should hold. It stays because he asked J. Smith about the QXZ. See section 4, AB-12 and [a page](gone.md).
+
+**Start** in bold.
+
+![A view](view.png)
+
+| Step | Do |
+|---|---|
+| One | `npm install left-pad` |
+
+""" + "- item\n" * 8 + """
+## 1 Findings
+
+### F1. It holds
+
+We counted 14 of them, or 50% of all.
+
+## Appendix
+
+### EV-01 The count
+
+14.
+"""
+
+
+class ChecksOff(unittest.TestCase):
+    """The review of 0.7.0, 2026-12-29: British spelling was a fault after the settings asked for it."""
+
+    def scan(self, *flags, user="", team="", text=EVERY_FAULT):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            for folder, line in ((root / "home/.config/reader-first", user), (root / "work/.reader-first", team)):
+                folder.mkdir(parents=True)
+                if line:
+                    (folder / "ways-of-working.md").write_text(f"# Ways\n\n## Settings\n\n```text\n{line}\n```\n")
+            (root / "work" / "doc.md").write_text(text)
+            subprocess.run(["git", "init", "-q", str(root / "work")], check=True)
+            done = subprocess.run([sys.executable, str(SCRIPT), *flags, str(root / "work" / "doc.md")], capture_output=True, text=True,
+                                  env=isolated_env(d, root / "home"))
+            self.assertEqual("", done.stderr)
+            return done.stdout.replace(d, "")
+
+    def test_the_document_sets_off_each_check(self):
+        out = self.scan("--publish", "--review")
+        for name in set(STYLE + FIXED) - {"size", "page", "task ID"}:
+            with self.subTest(name=name):
+                self.assertTrue(hits(out, name + " ") or hits(out, name + ":"), out)
+
+    def test_each_style_check_goes_off_by_its_name_and_no_other_line_changes(self):
+        before = self.scan().splitlines()
+        for name in ("spelling", "word", "figure", "length"):
+            with self.subTest(name=name):
+                out = self.scan(user=f"checks-off: {name}").splitlines()
+                kept = [line for line in before if not re.match(rf"  {name}\b", line)]
+                self.assertEqual(kept, [line for line in out if not line.startswith("  off:")])
+                self.assertEqual([f"  off: {name}, in your settings"], [line for line in out if line.startswith("  off:")])
+
+    def test_all_the_style_checks_off_leaves_the_sources_and_the_links(self):
+        out = self.scan("--publish", "--review", team="checks-off: " + ", ".join(STYLE), text=EVERY_FAULT + "x " * 40_000)
+        self.assertIn("broken files ['gone.md'", out)
+        for name in STYLE:
+            self.assertEqual([], [hit for hit in hits(out, name) if "confidence (standard" not in hit and "0 evidence" not in hit], name)
+        for name in set(FIXED) - {"task ID"}:
+            self.assertTrue(hits(out, name), name)
+        self.assertIn("in the project's settings", out)
+
+    def test_a_line_with_a_fixed_check_or_an_unknown_name_is_not_used(self):
+        for name, why in (("cite", "cannot be turned off"), ("references", "cannot be turned off"), ("task ID", "cannot be turned off"), ("speling", "no check is named")):
+            with self.subTest(name=name):
+                out = self.scan(user=f"checks-off: spelling, {name}")
+                self.assertTrue(hits(out, "spelling"), out)
+                self.assertRegex(out, rf"settings: .*{why}")
+                self.assertNotIn("  off:", out)
+        for bad, good, where in (("user", "team", "the project's"), ("team", "user", "your")):
+            with self.subTest(bad=bad):
+                out = self.scan(**{bad: "checks-off: word, cite", good: "checks-off: spelling"})
+                self.assertRegex(out, "settings: .*so this line is not used")
+                self.assertIn(f"  off: spelling, in {where} settings", out)
+                self.assertTrue(hits(out, "word") and not hits(out, "spelling"), out)
+
+    def test_a_setting_that_is_not_read_says_so(self):
+        """Review of 2026-12-29: each of these left spelling on, and said nothing."""
+        good = "## Settings\n\n```text\nchecks-off: spelling\n```\n"
+        cases = {"a wrong key": (good.replace("checks-off", "check-off"), "no setting is named"),
+                 "a credential": (good + "\npass" + "word: hunter2abcdef\n", "looks like a credential"),
+                 "no heading": ("checks-off: spelling\n", "not in the first code block under"),
+                 "a list item": ("## Settings\n\n- checks-off: spelling\n", "not in the first code block under"),
+                 "a second block": ("## Settings\n\n```text\nmerge: local\n```\n\n```text\nchecks-off: spelling\n```\n", "not in the first code block under"),
+                 "no code block": ("## Settings\n\nchecks-off: spelling\n", "not in the first code block under"),
+                 "a link": (None, "is a symbolic link")}
+        for name, (text, why) in cases.items():
+            with self.subTest(case=name), tempfile.TemporaryDirectory() as d:
+                folder = pathlib.Path(d) / "home/.config/reader-first"
+                folder.mkdir(parents=True)
+                if text is None:
+                    (pathlib.Path(d) / "dotfile.md").write_text(good)
+                    (folder / "ways-of-working.md").symlink_to(pathlib.Path(d) / "dotfile.md")
+                else:
+                    (folder / "ways-of-working.md").write_text(text)
+                out = run_in({"doc.md": HEADER + "The colour holds.\n"}, "doc.md", home=pathlib.Path(d) / "home")
+                self.assertTrue(hits(out, "spelling"), out)
+                self.assertRegex(out, f"settings: .*{why}")
+        with tempfile.TemporaryDirectory() as d:
+            folder = pathlib.Path(d) / "home/.config/reader-first"
+            folder.mkdir(parents=True)
+            (folder / "ways-of-working.md").write_text("## Settings\n\n```text\nmerge: gitlab\n```\n")
+            self.assertEqual([], hits(run_in({"doc.md": HEADER}, "doc.md", home=pathlib.Path(d) / "home"), "settings"), "another setting's fault is not the checker's")
+
+    def test_an_empty_value_is_no_line_and_two_lines_add_up(self):
+        """Round 2, 2026-12-29."""
+        out = self.scan(user="checks-off:\nmerge: local")
+        self.assertTrue(hits(out, "spelling"))
+        self.assertEqual([], hits(out, "settings") + hits(out, "off:"), out)
+        self.assertIn("  off: spelling, word, in your settings", self.scan(user="checks-off: spelling\nchecks-off: word"))
+
+    def test_none_gives_way_to_a_later_line_and_a_later_none_clears(self):
+        self.assertIn("  off: spelling, in your settings", self.scan(user="checks-off: none\nchecks-off: spelling"))
+        out = self.scan(user="checks-off: spelling\nchecks-off: none")
+        self.assertTrue(hits(out, "spelling") and not hits(out, "settings") and not hits(out, "off:"), out)
+
+    def test_a_second_line_outside_the_block_says_so(self):
+        """Round 4, 2026-12-30: the line in the block was used, and the other one was dropped with no word."""
+        block = "```text\nchecks-off: {}\n```\n"
+        for text, off in (("## Settings\n\n" + block.format("spelling") + "\n" + block.format("word"), "spelling"),
+                          ("## Settings\n\n" + block.format("spelling") + "\n## Settings\n\n" + block.format("word"), "word")):
+            with self.subTest(off=off), tempfile.TemporaryDirectory() as d:
+                folder = pathlib.Path(d) / "home/.config/reader-first"
+                folder.mkdir(parents=True)
+                (folder / "ways-of-working.md").write_text(text)
+                out = run_in({"doc.md": HEADER}, "doc.md", home=pathlib.Path(d) / "home")
+                self.assertIn(f"  off: {off}, in your settings", out)
+                self.assertRegex(out, "settings: .*not in the first code block under")
+
+    def test_a_flood_of_bad_lines_is_cut(self):
+        out = self.scan(team="\n".join(f"key{n}: x" for n in range(200)))
+        self.assertLessEqual(len(hits(out, "settings")), 11)
+        self.assertTrue(hits(out, "settings: and 190 more"), out[:900])
+
+    def test_a_finding_with_no_confidence_or_evidence_shows_with_the_research_form_off(self):
+        text = HEADER + "## 1 Findings\n\n### F1. The cache is safe to remove\n\nIt is old.\n"
+        out = self.scan(team="checks-off: research", text=text)
+        self.assertEqual(2, len(hits(out, "research")), out)
+        self.assertIn("no HIGH, MEDIUM or LOW confidence", out)
+        self.assertIn("0 evidence bullets", out)
+
+    def test_the_teams_line_wins_and_none_turns_every_check_on(self):
+        out = self.scan(user="checks-off: spelling", team="checks-off: word")
+        self.assertTrue(hits(out, "spelling") and not hits(out, "word"), out)
+        self.assertTrue(hits(self.scan(user="checks-off: spelling", team="checks-off: none"), "spelling"))
+
+    def test_a_page_and_a_document_in_parts_follow_the_settings(self):
+        self.assertTrue(hits(self.scan("--page", "How-to guide"), "page"))
+        self.assertEqual([], hits(self.scan("--page", "How-to guide", user="checks-off: page"), "page"))
+        self.assertTrue(hits(self.scan("--document"), "length"))
+        self.assertEqual([], hits(self.scan("--document", user="checks-off: length"), "length"))
+
+    def test_each_name_that_the_script_reports_is_a_style_check_or_a_fixed_one(self):
+        source = SCRIPT.read_text()
+        self.assertEqual(set(STYLE + FIXED), set(re.findall(r'(?:report\(|line = )f?"  (task ID|[a-z]+)', source))
+                         | set(re.findall(r'\("([a-z]+)", (?:RATE|CAUSE), ', source)))
+        self.assertEqual([], re.findall(r'print\(f?"  (?! |first lines|next|off|settings)[a-zA-Z ]+', source))
+
+
+class ReviewNext(unittest.TestCase):
+    """Three of three practice agents stopped after the scan. Its last line sends them on, and names no fault."""
+
+    def test_the_last_line_sends_the_writer_to_the_review(self):
+        for flags in ((), ("--publish",), ("--document",), ("--page", "How-to guide")):
+            with self.subTest(flags=flags):
+                last = run("Text.\n", *flags).splitlines()[-1]
+                self.assertRegex(last, "^  next: .*again with --review.*review step")
+
+    def test_review_prints_the_whole_page_then_each_question(self):
+        """In the hidden twin, none of three agents read the page after the scan. Now the scan shows it."""
+        for flags in (("--review",), ("--document", "--review"), ("--page", "How-to guide", "--review")):
+            with self.subTest(flags=flags):
+                out = run("Put it in the amber lane.\n\nLast line.\n", *flags)
+                page = out.split("== review: ")[1].split("== review questions")
+                self.assertRegex(page[0], r"(?m)^ +1 # Title$")
+                self.assertRegex(page[0], r"(?m)^ +5 Put it in the amber lane\.$")
+                self.assertRegex(page[0], r"(?m)^ +7 Last line\.$")
+                for name in ("Background", "Sources", "Why", "First screen", "Who does what", "Stuck test", "Figure"):
+                    self.assertRegex(page[1], rf"(?m)^  {name}: .+ It fails when: .+\.$")
+                self.assertNotIn("](", page[1])
+                self.assertRegex(out, r"(?m)^  next: .*run this again")
+
+    def test_review_keeps_all_its_output_short_enough_to_be_seen(self):
+        """A harness cut 65 KB of output to a preview of 2 KB, and the page and the questions were gone."""
+        long = "Put it in the amber lane.\n\n" * 800
+        with tempfile.TemporaryDirectory() as d:
+            files = [pathlib.Path(d) / f"{n}.md" for n in range(4)]
+            for f in files:
+                f.write_text(HEADER + long[:9000])
+            for flags in ((), ("--document",)):
+                out = subprocess.run([sys.executable, str(SCRIPT), "--review", *flags, *map(str, files)],
+                                     capture_output=True, text=True, env=isolated_env(d)).stdout
+                self.assertLess(len(out), 25_000)
+                self.assertIn("Read the whole file now, in parts", out)
+                self.assertIn("  Stuck test: ", out)
+
+    def test_review_works_with_no_utf8_locale(self):
+        with tempfile.TemporaryDirectory() as d:
+            doc = pathlib.Path(d) / "doc.md"
+            doc.write_text("# Title\n\nText.\n")
+            env = {**isolated_env(d), "LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
+            done = subprocess.run([sys.executable, str(SCRIPT), "--review", str(doc)], capture_output=True, text=True, env=env)
+            self.assertEqual((0, ""), (done.returncode, done.stderr))
+
+    def test_missing_questions_are_said(self):
+        with tempfile.TemporaryDirectory() as d:
+            copy = pathlib.Path(d) / "writing-standard"
+            shutil.copytree(SCRIPT.parents[1], copy)
+            doc = pathlib.Path(d) / "doc.md"
+            doc.write_text("# Title\n\nText.\n")
+            out = subprocess.run([sys.executable, str(copy / "scripts/scan_check.py"), "--review", str(doc)],
+                                 capture_output=True, text=True, env=isolated_env(d)).stdout
+            self.assertIn("Not found. Read step 7 of the write-doc skill", out)
+
+    def test_review_names_a_required_figure_that_is_missing(self):
+        """An agent left the figure out "to keep the handout short", as its title named no type."""
+        for kind in ("Knowledge-sharing explainer", "explainer", "How-to guide"):
+            self.assertIn("requires one, and this page has none", run("Text.\n", "--review", "--type", kind))
+        last = run("Text.\n", "--review", "--type", "Decision doc").splitlines()[-1]
+        self.assertIn("NOT FINISHED", last, "three of three agents passed over it in the middle of the output")
+        self.assertNotIn("requires one", run("Text.\n", "--review", "--type", "Reference guide"))
+        self.assertNotIn("requires one", run("![A view](v.drawio.svg)\n", "--review", "--type", "explainer"))
+        self.assertIn("  type: ", run("Text.\n", "--review"))
+        self.assertNotIn("  type: ", run("Text.\n", "--review", "--type", "explainer"))
+
+    def test_an_unknown_type_is_named(self):
+        done = subprocess.run([sys.executable, str(SCRIPT), "--type", "poem", "x.md"], capture_output=True, text=True)
+        self.assertEqual(2, done.returncode)
+        self.assertIn("--type takes one of", done.stderr)
+
+    def test_review_shows_the_first_use_of_each_term(self):
+        """An agent told the user in the hand-over to look at "number 9", and never asked what it is."""
+        body = "![Number 9](v.drawio.svg)\n\nSend them to number 9.\n\nNumber 9 is a shop.\n"
+        out = run(body, "--review", "--terms", "Number 9; the dairy").split("== first uses")[1]
+        self.assertIn("   7 Number 9 | Send them to number 9.", out)
+        self.assertIn("   - the dairy | not in the page", out)
+        self.assertNotIn("with --terms", out)
+        self.assertIn("ask the owner now, even after a question that you called the last", out)
+        self.assertIn("With nobody to ask, mark each gap as open in the page, and name it in the first sentence of your reply. End with one question", out)
+        self.assertIn("with --terms", run(body, "--review"))
+
+    def test_review_names_a_rate_with_no_source(self):
+        def claims(line):
+            return len(re.findall(r"(?m)^  claim L\d+: ", run(line + "\n", "--review")))
+        for line in ("It is the cause 9 times out of 10.", "Nine out of ten fail.", "It grew 12.5% in May.", "1 in 5 is late.",
+                     "It sells twice as fast.", "It is three times faster.", "It is 50 % full.", "Two times tougher than tin.",
+                     "See [the map](m.md). Nine out of ten fail."):
+            self.assertEqual(1, claims(line), line)
+        for line in ("Do step 2 in 3 minutes.", "It is nearly always the paper.", "It grew [12% in May](x.md).",
+                     "The tour is 4 in 2026.", "```\n50%\n```", "Set `width: 50%` there.",
+                     "The boxes double as seats.", "Ring three times per week.", "Knock two times after dark.",
+                     "Put all three in one box.", "Do step 2 in 30 seconds.", "It fails 50% of the time, says\n[the log](x.md).",
+                     "It is 50% <https://a.example>.", "It is 50%.[^1]", "Sales rose 12% (owner, 2026-11-18)."):
+            self.assertEqual(0, claims(line), line)
+
+    def review(self, files, *flags, **env):
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in files.items():
+                (pathlib.Path(d) / name).write_text(text, encoding="utf-8")
+            return subprocess.run([sys.executable, str(SCRIPT), "--review", *flags, *files], capture_output=True,
+                                  cwd=d, env={**isolated_env(d), **env})
+
+    def test_a_type_of_the_owners_own_still_gets_its_review(self):
+        """A custom template can add a type, such as "release announcement"."""
+        for kind in ("release announcement", "document", "page"):
+            out = run("Text.\n", "--review", "--type", kind)
+            self.assertIn("== review questions", out)
+            self.assertIn(f"type: {kind!r} is not", out)
+            self.assertNotIn("requires one", out)
+        self.assertNotIn("is not one of the standard's", run("Text.\n", "--review", "--type", "Product requirements document (PRD)"))
+
+    def test_a_page_with_no_required_figure_fails_the_command(self):
+        """Two of three research agents read "NOT FINISHED", and handed over "one short page with a table and no diagram"."""
+        flags = ("--type", "explainer")
+        bare = self.review({"a.md": "# A\n"}, *flags)
+        self.assertEqual(3, bare.returncode)
+        self.assertIn("A table, a short page, an email or a printout is no reason", bare.stdout.decode())
+        self.assertEqual(0, self.review({"a.md": "# A\n\n![Flow](a.drawio.svg)\n"}, *flags).returncode)
+
+    def test_a_type_alone_starts_the_review(self):
+        """One agent named the type and left out --review, so nothing told it that the picture was missing."""
+        with tempfile.TemporaryDirectory() as d:
+            (pathlib.Path(d) / "a.md").write_text("# A\n")
+            run_with = lambda *flags: subprocess.run([sys.executable, str(SCRIPT), *flags, f"{d}/a.md"], capture_output=True, text=True, env=isolated_env(d))
+            typed, plain = run_with("--type", "explainer"), run_with()
+        self.assertEqual(3, typed.returncode)
+        self.assertIn("== review questions", typed.stdout)
+        self.assertEqual(0, plain.returncode, "a plain scan only reports")
+
+    def test_a_codebase_page_with_no_lead_figure_fails_the_command(self):
+        self.assertEqual(3, self.review({"README.md": "# A\n\nIt does one thing.\n\n## Use\n\nRun it.\n"}, "--page", "README").returncode)
+        low = self.review({"README.md": "# A\n\nIt does one thing.\n\n## Use\n\n![A view](diagrams/v.drawio.svg)\n"}, "--page", "README")
+        self.assertEqual(3, low.returncode)
+        self.assertIn("Move the lead figure up when it is below. Otherwise draw it, and leave the other pictures where they are", low.stdout.decode())
+        self.assertNotIn("has none", low.stdout.decode())
+        self.assertEqual(0, self.review({"a.md": "# A\n\nA list.\n\n## Names\n\nOne.\n"}, "--page", "Reference guide").returncode)
+
+    def test_each_file_keeps_its_own_settings_for_the_figure(self):
+        """The settings of the last file decided for all of them."""
+        off = "## Settings\n\n```text\nchecks-off: figure\n```\n"
+        files = {"a.md": "# A\n", "off/.reader-first/ways-of-working.md": off, "off/c.md": "# C\n"}
+        for order in (("a.md", "off/c.md"), ("off/c.md", "a.md")):
+            with tempfile.TemporaryDirectory() as d:
+                for name, text in files.items():
+                    (pathlib.Path(d) / name).parent.mkdir(parents=True, exist_ok=True)
+                    (pathlib.Path(d) / name).write_text(text)
+                out = subprocess.run([sys.executable, str(SCRIPT), "--type", "explainer", *order], cwd=d, capture_output=True, text=True, env=isolated_env(d))
+            self.assertEqual(3, out.returncode, order)
+            self.assertIn("figure a.md: NOT FINISHED", out.stdout)
+            self.assertNotIn("figure off/c.md: NOT FINISHED", out.stdout)
+
+    def test_a_split_document_needs_one_figure(self):
+        files = {"a.md": "# A\n\n![A view](v.drawio.svg)\n", "b.md": "# B\n\nNine out of ten fail.\n"}
+        flags = ("--type", "Design document", "--terms", "fail")
+        whole = self.review(files, *flags, "--document").stdout.decode()
+        self.assertNotIn("NOT FINISHED", whole)
+        self.assertIn("claim b.md L3: ", whole)
+        self.assertIn("b.md 3 fail | Nine", whole)
+        self.assertIn("figure b.md: NOT FINISHED", self.review(files, *flags).stdout.decode())
+        self.assertIn("NOT FINISHED", self.review({"a.md": "# A\n", "b.md": "# B\n"}, *flags, "--document").stdout.decode())
+
+    def test_a_figure_or_a_rate_that_no_reader_sees_does_not_count(self):
+        for hidden in ("<!-- ![a](a.svg) 50% -->", "`![a](a.svg) 50%`", "~~~\n![a](a.svg) 50%\n~~~",
+                       "- One\n\n  ```\n  ![a](a.svg) 50%\n  ```"):
+            out = run(hidden + "\n", "--review", "--type", "explainer")
+            self.assertIn("NOT FINISHED", out, hidden)
+            self.assertNotIn("  claim L", out, hidden)
+
+    def test_a_page_that_asks_for_one_yes_or_no_hears_what_to_draw(self):
+        """None of six vote pages had a figure: a question map has nothing to show for one question."""
+        words = "For one yes or no, draw the reader's steps with their dates"
+        self.assertIn(words, run("# Vote\n", "--review", "--type", "decision doc"))
+        self.assertNotIn(words, run("# Vote\n", "--review", "--type", "explainer"))
+        self.assertIn("Never offer to leave it out", run("# Vote\n", "--review", "--type", "decision doc").splitlines()[-1], "one agent asked, and recommended no picture")
+
+    def test_a_small_plan_takes_a_numbered_list_for_its_figure(self):
+        self.assertIn("NOT FINISHED", run("Text.\n", "--review", "--type", "Plan"))
+        self.assertNotIn("NOT FINISHED", run("1. Dig.\n2. Fill.\n", "--review", "--type", "Plan"))
+
+    def test_the_first_use_is_the_one_that_the_reader_meets(self):
+        for term, body, shown in (
+                ("ICE", "The service starts.\n\nICE is a train.\n", "7 ICE | ICE is a train."),
+                ("amber lane", "Put it in the amber\nlane.\n", "5 amber lane | Put it in the amber"),
+                ("amber lane", "Two amber lanes.\n", "5 amber lane | Two amber lanes."),
+                ("Dana's", "Ask at Dana\u2019s.\n", "5 Dana's | Ask at"),
+                ("big bay", "The **big** bay.\n", "5 big bay | The **big** bay."),
+                ("zorb", "<!-- zorb -->\n\nA zorb.\n", "7 zorb | A zorb."),
+                ("a.*b(", "Use a.*b( here.\n", "5 a.*b( | Use a.*b( here.")):
+            self.assertIn(shown, run(body, "--review", "--terms", term).split("== first uses")[1], term)
+        late = run("word " * 200 + "zorb end.\n", "--review", "--terms", "zorb").split("== first uses")[1]
+        self.assertIn("zorb end.", late)
+
+    def test_review_counts_the_terms_and_the_claims_in_its_length(self):
+        body = "Nine out of ten fail.\n\n" * 600
+        terms = "; ".join(f"term {n}" for n in range(40))
+        out = run(body, "--review", "--type", "explainer", "--terms", terms)
+        self.assertLess(len(out), 25_000)
+        self.assertIn("more like these", out)
+        self.assertIn("NOT FINISHED", out.splitlines()[-1])
+        near = run(("The " + "zorb " * 60 + "\n\n") * 50, "--review", "--terms", "; ".join(["zorb"] * 40))
+        self.assertLess(len(near), 25_000)
+
+    def test_review_prints_a_page_that_the_locale_cannot_hold(self):
+        done = self.review({"d.md": "# T\n\nA \u2192 b\n"}, PYTHONIOENCODING="latin-1")
+        self.assertEqual((0, b""), (done.returncode, done.stderr))
+
+    def test_a_missing_value_is_said(self):
+        for flags in (("--review", "--terms", "d.md"), ("--review", "--terms"), ("--terms", "--type", "explainer", "d.md"),
+                      ("--review", "--type", "d.md")):
+            done = subprocess.run([sys.executable, str(SCRIPT), *flags], capture_output=True, text=True)
+            self.assertEqual(2, done.returncode, flags)
+            self.assertNotIn("Traceback", done.stderr)
+
+    def test_review_asks_who_looked_into_each_reason(self):
+        """Two of eight agents kept "because the fishmonger hoses down", a guess: the scan called it a fault of style."""
+        def causes(line):
+            return re.findall(r"(?m)^  cause L(\d+): (.+)$", run(line + "\n", "--review", "--type", "explainer"))
+        for line in ("The ground is wet, because the fishmonger hoses down.", "It is wet due to the shop.", "Rust caused by rain.", "The delay is due to rain.", "It is dry, thanks to the sun."):
+            self.assertEqual(1, len(causes(line)), line)
+        self.assertIn("because the fishmonger hoses down", causes("It is wet, because the fishmonger hoses down.")[0][1])
+        self.assertIn("cut the reason and keep the fix", causes("It is wet, because of rain.")[0][1])
+        self.assertIn("name whose guess it is", run("It is wet, because of rain.\n", "--review"))
+        for line in ("It is wet because [the pipe leaks](log.md).", "Thanks to everyone who came.", "The pump stops because Dr. Jones found a leak ([log](a.md)).", "It stops because it is hot ([log][1]).", "It stops because it is hot, see https://example.com/log.", "`because`"):
+            self.assertEqual([], causes(line), line)
+        self.assertIn("NOT FINISHED", run("It is wet because of rain.\n", "--review", "--type", "explainer").splitlines()[-1])
+
+    def test_a_plain_scan_does_not_print_the_page(self):
+        self.assertNotIn("== review", run("Text.\n"))
+
+    def test_two_files_get_one_line(self):
+        out = run_in({"a.md": HEADER, "b.md": HEADER}, "a.md", "b.md")
+        self.assertEqual(1, out.count("  next: "), out)
+
+    def test_no_file_gives_no_line(self):
+        out = subprocess.run([sys.executable, str(SCRIPT)], capture_output=True, text=True).stdout
+        self.assertNotIn("next:", out)
 
 
 if __name__ == "__main__":

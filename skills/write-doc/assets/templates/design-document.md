@@ -12,7 +12,7 @@
 
 Follow [section 9.3 of the standard](../../references/types/design-document.md#93-design-document) for this type.
 
-Owner: <name> | Date: <YYYY-MM-DD> | Review by: <YYYY-MM-DD> | Status: DRAFT | Reader: the reviewers who approve the design
+Project: <name> | Owner: <name> | Date: <YYYY-MM-DD> | Review by: <YYYY-MM-DD> | Status: DRAFT | Reader: the reviewers who approve the design
 
 <The design in 3 sentences, and the approval asked.>
 

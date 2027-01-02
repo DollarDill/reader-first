@@ -30,7 +30,7 @@ Each custom file replaces one built-in file:
 |---|---|---|
 | `sources.md` | `research-sources/references/sources.md`, as a whole | `research-sources` |
 | `publish.md` | `publish-doc/references/publish.md` | `publish-doc` |
-| `templates/<type>.md` | `write-doc/assets/templates/<type>.md` | `write-doc` and `review-doc` |
+| `templates/<type>.md` | `write-doc/assets/templates/<type>.md` | `write-doc` and `review-doc`, and whichever skill writes that type |
 | `ways-of-working.md` | Nothing: the user's own ways of working, such as the open command and the review tool | Every phase |
 
 - Read each active custom file in place of the built-in file that it replaces.
@@ -46,6 +46,7 @@ Each custom file replaces one built-in file:
 An active `templates/<type>.md` is the person's own form for that document. It wins over the built-in template, the type's file, the [types table](rules.md#9-write-each-document-type-in-its-own-shape), the [page order](rules.md#51-page-order) and the [figures for each type](../../draw-figure/references/figures.md#74-which-diagrams-each-document-type-needs).
 
 - Use its sections, in its order, with its headings. Add no section, header line, Contents list, callout, figure or References section that it does not hold.
+- The proof behind a merge doc is no part of its form: it stays in a file for agents beside it.
 - Follow the rules in its comments, such as a word limit or a tone. Then delete the comments.
 - Read the type's file only for advice that the template does not cover.
 - Keep the rest of the standard: plain sentences, a source for each fact, and `safety.md`. Where the template has no References section, link each source in the text.

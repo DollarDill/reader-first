@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Questions and ideas
-    url: https://github.com/DollarDill/reader-first/discussions
-    about: Ask how to do something, or talk about an idea before you write it up.
-  - name: The docs
-    url: https://github.com/DollarDill/reader-first#readme
-    about: The README links a guide for each task.
+  - name: I have an idea
+    url: https://github.com/DollarDill/reader-first/discussions/new?category=ideas
+    about: Tell us, and see who else wants it. A new type of document goes here too. We shape it together.
+  - name: I have a question
+    url: https://github.com/DollarDill/reader-first/discussions/new?category=q-a
+    about: Ask anything, also the question that you think is dumb. A person answers.

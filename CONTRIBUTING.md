@@ -1,6 +1,16 @@
 # Contribute to reader-first
 
-Fork the repository, work from the `dev` branch, and open your pull request against `dev`. When you fork, clear the box that copies only the default branch, so that your fork has `dev` too.
+You do not need to be an expert, and a person helps you if you get stuck. There are three ways in:
+
+- **A small fix,** such as a typo or a broken link: send it. You do not need to ask.
+- **Work that is ready to take:** pick one from [Ready to take](https://github.com/users/DollarDill/projects/3/views/1), and write "I'll take this" on its issue.
+- **Something new,** such as a type of document: [share the idea](https://github.com/DollarDill/reader-first/discussions/new?category=ideas) first. We shape it with you.
+
+Nothing ready to take? [Say hello](https://github.com/DollarDill/reader-first/discussions), and we find you something.
+
+Work from the `dev` branch, and open your pull request against `dev`.
+
+When you fork, clear the box that copies only the default branch. Your fork then has `dev` too.
 
 ![Your pull request goes to dev. The maintainer reviews it and carries it into the next release on main. A script then fills dist, which is what an install gets](docs/assets/contributing.drawio.svg)
 
@@ -12,7 +22,7 @@ Fork the repository, work from the `dev` branch, and open your pull request agai
 | `main` | Releases, with their docs and tests | No. A pull request against `main` must change to `dev` |
 | `dist` | Only the files that an install needs. A script writes them | No. The next release overwrites any edit |
 
-The maintainer builds each release in a private repository, and carries your change into it. Your commit stays in the history of `main`, with your name.
+The maintainer builds each release in a private repository, and carries your change into it. Your commit stays in the history of `main`, and the release page names you.
 
 ## Set up
 
@@ -65,8 +75,8 @@ The template asks what changes for a user, who or which agent wrote it, and what
 
 ## Ask or report
 
-- Questions and early ideas: [Discussions](https://github.com/DollarDill/reader-first/discussions).
-- Bugs, and ideas ready to build: [Issues](https://github.com/DollarDill/reader-first/issues).
+- Stuck? [Ask on Discord](https://discord.gg/WPq95Z5acd), or in [Discussions](https://github.com/DollarDill/reader-first/discussions).
+- Bugs: [tell us in two minutes](https://github.com/DollarDill/reader-first/issues/new/choose).
 - Security problems: follow [SECURITY.md](SECURITY.md). Never open a public issue for one.
 
 Your contribution is licensed under [MIT](LICENSE).

@@ -112,14 +112,13 @@ class WorkTypesFitAnyTeam(unittest.TestCase):
             with self.subTest(file=path):
                 self.assertNotRegex(path.read_text(), r"(?i)my call|strategy, money")
 
-    def test_the_handoff_and_the_merge_doc_keep_their_safeguards(self):
-        self.assertIn("Never a credential", (TEMPLATES / "handoff.md").read_text())
-        for name in ("handoff", "merge-doc"):
-            with self.subTest(template=name):
-                self.assertIn("branch `<branch>` at `<commit>`", (TEMPLATES / f"{name}.md").read_text())
+    def test_the_handoff_keeps_its_safeguards(self):
+        text = (TEMPLATES / "handoff.md").read_text()
+        self.assertIn("Never a credential", text)
+        self.assertIn("branch `<branch>` at `<commit>`", text)
 
     def test_each_template_holds_the_sections_that_its_type_lists(self):
-        for name in self.WORK:
+        for name in set(self.WORK) - {"merge-doc"}:        # one screen, with no sections: test_merge_doc_type.py
             listed = re.findall(r"^\d+\. ([^:]+): ", (TYPES / f"{name}.md").read_text(), re.M)
             held = re.findall(r"^## \d+ (.+)$", (TEMPLATES / f"{name}.md").read_text(), re.M)
             with self.subTest(type=name):
@@ -149,6 +148,49 @@ class ACustomTemplateWins(unittest.TestCase):
         for needle in ("handoff", "plan", "merge doc", "outcome review", "own template"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, description)
+
+
+class EachDocumentNamesItsProject(unittest.TestCase):
+    """The owner, 2027-01-01: each document names its project in the line at its top."""
+
+    def test_each_header_line_starts_with_the_project(self):
+        own = sorted((SKILLS.parent / ".reader-first/templates").glob("*.md"))
+        for path in sorted(TEMPLATES.glob("*.md")) + own:
+            for line in path.read_text().splitlines():
+                if "Owner: <name>" in line:
+                    with self.subTest(template=path):
+                        self.assertTrue(line.startswith("Project: <name> | Owner: <name>"), line)
+
+
+class ARuleFileOpensInOneRead(unittest.TestCase):
+    """A command shows an agent 30,000 characters. The rules file held 34,490 on 2027-01-01, so its end was cut."""
+
+    def test_the_rules_and_the_evidence_rules_each_fit(self):
+        for name in ("rules.md", "evidence.md"):
+            self.assertLess((SKILLS / "writing-standard/references" / name).stat().st_size, 29_500, name)
+
+    def test_the_rules_open_with_the_rule_for_sources(self):
+        """An agent read rules.md alone on 2027-01-01, and wrote a guess from the notes as a cause."""
+        top = (SKILLS / "writing-standard/references/rules.md").read_text().split("Contents:")[0]
+        self.assertIn("](evidence.md)", top)
+        self.assertIn("guess", top)
+
+    def test_the_phases_that_load_the_rules_load_both(self):
+        for phase in ("write-doc", "review-doc"):
+            self.assertIn("references/evidence.md)", (SKILLS / phase / "SKILL.md").read_text())
+
+
+class TheResearchFormIsOnePage(unittest.TestCase):
+    def test_the_page_holds_an_answer_a_figure_and_a_table(self):
+        page = (TEMPLATES / "research-document.md").read_text()
+        for needle in ("Figure 1:", "| What we found | Source |", "| Open: "):
+            self.assertIn(needle, page)
+        self.assertNotRegex(page, r"(?m)^(Contents:|> \[!IMPORTANT\]|## \d|## References|## Appendix)")
+
+    def test_the_proof_file_keeps_the_confidence_and_the_evidence(self):
+        proof = (SKILLS / "write-doc/assets/research-document.proof.md").read_text()
+        for needle in ("HIGH:", "Why it matters:", "## Alternatives", "## Gaps", "## References"):
+            self.assertIn(needle, proof)
 
 
 class DiagramsCarryTheDecisionDoc(unittest.TestCase):

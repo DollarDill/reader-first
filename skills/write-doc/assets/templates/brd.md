@@ -12,7 +12,7 @@
 
 Follow [section 9.6 of the standard](../../references/types/brd.md#96-brd) for this type.
 
-Owner: <name> | Date: <YYYY-MM-DD> | Review by: <YYYY-MM-DD> | Status: DRAFT | Reader: the business sponsor
+Project: <name> | Owner: <name> | Date: <YYYY-MM-DD> | Review by: <YYYY-MM-DD> | Status: DRAFT | Reader: the business sponsor
 
 <The business need, and the objective that it serves.>
 

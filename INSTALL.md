@@ -101,4 +101,4 @@ copilot plugin marketplace remove dollardill
 | Claude Code makes a doc on claude.ai, not a file | The claude.ai Docs connector took the request. Say "use the writing-standard skill" |
 | `python3: command not found` | Install Python 3.8 or newer |
 | A document with no figures | Install the draw.io app, then ask for the figure |
-| Anything else | [Report it](https://github.com/DollarDill/reader-first/issues), with your agent's version |
+| Anything else | [Ask on Discord](https://discord.gg/WPq95Z5acd), or [tell us in two minutes](https://github.com/DollarDill/reader-first/issues/new/choose) |

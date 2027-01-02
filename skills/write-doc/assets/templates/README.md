@@ -6,6 +6,7 @@ Each template holds the page order, the body sections and the figures that [sect
 |---|---|---|
 | `decision-doc.md` | Decision doc | A person must choose, and the choice has two or more options |
 | `research-document.md` | Research document | A decision or a design waits on a question that needs evidence |
+| `../research-document.proof.md` | Its proof file | Every research document has one beside it |
 | `design-document.md` | Design document | A problem has more than one reasonable solution |
 | `threat-model.md` | Threat model | A system is designed or changed |
 | `prd.md` | Product requirements document (PRD) | A team must agree the scope and the user needs before it builds |

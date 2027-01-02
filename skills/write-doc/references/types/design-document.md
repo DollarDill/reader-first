@@ -23,4 +23,4 @@ Put the user stories under the goals, in a table with the columns #, As a, When,
 
 If the design needs more than 5,000 words, [split the problem](https://www.industrialempathy.com/posts/design-docs-at-google/#the-length-of-a-design-doc) into several designs. Update the document until the system ships.
 
-End the design document with References, after the Appendix: each source that the context, the design or an alternative links, as [The References list](../../../writing-standard/references/rules.md#67-the-references-list) sets.
+End the design document with References, after the Appendix: each source that the context, the design or an alternative links, as [The References list](../../../writing-standard/references/evidence.md#67-the-references-list) sets.

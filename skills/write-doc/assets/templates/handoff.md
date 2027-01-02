@@ -12,7 +12,7 @@
 
 Follow [section 9.9 of the standard](../../references/types/handoff.md#99-handoff) for this type.
 
-Owner: <name> | Written: <YYYY-MM-DD>, branch `<branch>` at `<commit>` | Status: every claim was true when written. Test each one before you act on it | Reader: whoever takes the work next
+Project: <name> | Owner: <name> | Written: <YYYY-MM-DD>, branch `<branch>` at `<commit>` | Status: every claim was true when written. Test each one before you act | Reader: whoever takes the work next
 
 <Where the work stands, and the one next action, in plain words.>
 

@@ -12,7 +12,7 @@
 
 Follow [section 9.7 of the standard](../../references/types/explainer.md#97-knowledge-sharing-explainer) for this type.
 
-Owner: <name> | Date: <YYYY-MM-DD> | Review by: <YYYY-MM-DD> | Status: DRAFT | Reader: a person who must understand a system before they work on it
+Project: <name> | Owner: <name> | Date: <YYYY-MM-DD> | Review by: <YYYY-MM-DD> | Status: DRAFT | Reader: a person who must understand a system before they work on it
 
 <The one idea that the reader leaves with.>
 

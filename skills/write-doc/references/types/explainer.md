@@ -19,4 +19,4 @@ Give at least one worked example, as the last subsection of How it works. Follow
 
 Link to steps and reference tables. Do not copy them into the explainer, or into its Appendix. If no how-to guide holds the steps yet, write them as a separate how-to file beside the explainer, and link it.
 
-End the explainer with References: each source that the idea, the worked example or the history links, as [The References list](../../../writing-standard/references/rules.md#67-the-references-list) sets. The pages that Where to go next links are sources too.
+End the explainer with References: each source that the idea, the worked example or the history links, as [The References list](../../../writing-standard/references/evidence.md#67-the-references-list) sets. The pages that Where to go next links are sources too.

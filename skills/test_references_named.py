@@ -14,9 +14,10 @@ from pathlib import Path
 SKILLS = Path(__file__).resolve().parent
 TYPES = sorted((SKILLS / "write-doc/references/types").glob("*.md"))
 # A page of a codebase's docs has no References section (section 9.13): its links sit in the text.
-DOCUMENTS = [p for p in TYPES if p.stem != "codebase-docs"]
+# Nor has a merge doc (section 9.11), which fits on one screen.
+DOCUMENTS = [p for p in TYPES if p.stem not in ("codebase-docs", "merge-doc")]
 GUIDE = SKILLS / "research-sources/references/research-guide.md"
-RULE_67 = "rules.md#67-the-references-list"
+RULE_67 = "evidence.md#67-the-references-list"
 
 
 def section(text, heading_prefix):

@@ -36,6 +36,8 @@ The [Diataxis compass](https://diataxis.fr/compass/) asks the same question for 
 | Follows the steps of a task | A how-to guide, as [Diataxis](https://diataxis.fr/how-to-guides/) defines it |
 
 - For a README or a page in a repository's docs, follow [the path](../../write-doc/references/types/codebase-docs.md#the-path), which says which page to write first.
+- A page that asks for one yes or no, such as a vote, is a decision doc, even as an email.
+- An approval of a design, a plan or a merge keeps its own type.
 - If two rows fit, write two documents, and link them. One document serves one purpose.
 - A [custom template](../../writing-standard/references/lookup.md#a-custom-template-sets-the-shape) with a new name is a row of its own. Look there first.
 - If no row fits, ask the owner before you invent a type.

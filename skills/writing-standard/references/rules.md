@@ -1,12 +1,17 @@
 # rules: reader-first writing standard
 
+Read [evidence.md](evidence.md) before you draft, as it holds the rules for sources:
+
+- A fact links its source.
+- A cause that nobody looked into is a guess, even when the notes state it. Cut it, or name whose guess it is.
+
 Contents:
 
 - [1 Build every document for a reader who scans](#1-build-every-document-for-a-reader-who-scans)
 - [3 Principles that apply to every line](#3-principles-that-apply-to-every-line)
 - [4 Write short, plain sentences](#4-write-short-plain-sentences)
 - [5 Lay out the page for the scan](#5-lay-out-the-page-for-the-scan)
-- [6 Back every fact with a source](#6-back-every-fact-with-a-source)
+- [6 Back every fact with a source](evidence.md#6-back-every-fact-with-a-source)
 - [9 Write each document type in its own shape](#9-write-each-document-type-in-its-own-shape)
 
 ---
@@ -21,7 +26,7 @@ Contents:
 A scanner reads these parts, in this order.
 
 1. Title: the subject and the document type.
-2. Header line: owner, date, status and reader.
+2. Header line: project, owner, date, status and reader.
 3. Main point: the answer, the decision or the ask, [front-loaded](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-structure/) on the first screen.
 4. Headings: descriptive and front-loaded, so that each one [makes sense out of context](https://www.nngroup.com/articles/headings-pickup-lines/).
 5. Takeaways: the IMPORTANT callout under each numbered section, which states the section's point.
@@ -123,13 +128,16 @@ These rules also hold for a page that a person reads. Name each item in plain wo
 Every document has these parts, in this order.
 
 1. Title: the subject and the document type.
-2. Header line: `Owner | Date | Review by | Status | Reader`. Status is DRAFT, IN REVIEW, FINAL or RETIRED. A FINAL status names its approver and date, such as "FINAL, approved by J. Smith on 2026-11-20".
+2. Header line: `Project | Owner | Date | Review by | Status | Reader`. Status is DRAFT, IN REVIEW, FINAL or RETIRED. A FINAL status names its approver and date, such as "FINAL, approved by J. Smith on 2026-11-20".
+   - The project comes first. Use the name that its people use, or else the repository's name.
 3. Main point: 1 to 3 sentences, or up to 5 bullets for several takeaways, [at the top](https://www.nngroup.com/articles/formatting-long-form-content/). A document type can add a table, such as the findings table of a [research document](../../write-doc/references/types/research-document.md#92-research-document). Do not [repeat it in the first paragraph](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-structure/).
 4. Lead figure: one figure under the main point that shows the whole, as [What each part carries](#57-what-each-part-carries) sets. A decision doc puts its agreed problem and open questions first, then its summary and lead figure. A reference guide, a handoff, a merge doc and a PRD can skip it, and a small plan can open with a numbered list instead.
 5. Contents list: a `Contents:` line below the main point, then one linked heading to a line. Nest a section's subsections one level under it when the reader needs them to find a part. A [table of contents](https://www.nngroup.com/articles/table-of-contents/) gives the reader an overview and direct access. The list is navigation, so the lead-in sentence and the 7-item limit for lists do not apply to it.
 6. Body: numbered sections, each opening with its takeaway callout.
 7. Appendix: evidence and lookup tables that the argument does not need.
-8. References: each source once, as [The References list](#67-the-references-list) sets out.
+8. References: each source once, as [The References list](evidence.md#67-the-references-list) sets out.
+
+A page that asks for one yes or no, such as a vote, has [a shape of its own](../../write-doc/references/types/decision-doc.md#91-decision-doc).
 
 Keep each file at or under 60 KiB, and split a longer document into linked files. Some Markdown editors show a larger file as raw text, so the reader sees no figures.
 
@@ -210,92 +218,6 @@ Lead with a diagram, and let the text carry only what the diagram cannot.
 
 ---
 
-## 6 Back every fact with a source
-
-> [!IMPORTANT]
-> A reader trusts a fact only when they can open its source. A rule, an instruction or the document's own decision needs no source.
-
-### 6.1 What needs a source
-
-| Statement | Needs |
-|---|---|
-| A fact: a number, a behavior, a setting, a date, a quote | A link to its source of truth, as the [research guide](../../research-sources/references/research-guide.md) defines it |
-| A value that you measured or extracted, such as a count, a rate or a latency | A link to its Evidence entry in every sentence that states the value, a sentence that repeats it included. The entry holds the query and the extracted data, as [The Evidence appendix](#66-the-evidence-appendix) sets out |
-| A fact that no system records and that the owner states, such as a team agreement | The owner as its source, cited as "(owner, 2026-11-18)", as the [research guide](../../research-sources/references/sources.md#310-our-own-knowledge) sets out |
-| Command output that has no web address | A link to the file that saves it, as the [Evidence rules](../../research-sources/references/research-guide.md#5-evidence-rules) set out |
-| A judgment or an assumption | A label that says so. Keep it apart from the facts that it rests on, as [ICD 203](https://www.dni.gov/files/documents/ICD/ICD-203.pdf) requires. A number is never an assumption |
-| A rule, an instruction or a decision that the document sets, such as a time box that the owner or the decider sets | No source. Label a figure as the plan, such as "2 to 6 months, as the pilot results decide" |
-
-Delete a claim that you cannot link and that the owner did not state. Do not keep it as a remark, such as "no test covers it", and do not label it, such as "about 5 days, estimated".
-
-### 6.2 How to link
-
-- Link the words in the sentence that name the source or carry the claim, such as `the [token service](https://...) signs each request`.
-- Write link text that [makes sense without the text around it](https://developers.google.com/style/cross-references), and front-load it. Never use "here", "this page" or "click here".
-- Link to the [specific page or heading](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/add-links/), not a home page.
-- Make every citation a link to the heading that holds the claim, such as `[Design v2 section 3.5](https://...#sec-3-5-risks)`. Never cite a section as plain text, such as "(Design v2 section 3.5)".
-- Link a target once on a page, unless the two links are far apart or each one is a citation.
-
-### 6.4 Confidence
-
-- State a confidence level for each finding of a research document or an assessment. [ICD 203](https://www.dni.gov/files/documents/ICD/ICD-203.pdf) bases confidence on the quantity and quality of the sources, and asks for the causes of uncertainty.
-- Give the reason in the same line, such as "HIGH: two sources of truth agree".
-- Keep likelihood (how probable an event is) apart from confidence (how sure you are of the evidence). Never put both in one sentence, as [ICD 203](https://www.dni.gov/files/documents/ICD/ICD-203.pdf) directs.
-
-| Confidence | Means |
-|---|---|
-| HIGH | Two or more independent sources of truth agree |
-| MEDIUM | One source of truth, or several leads that agree |
-| LOW | Leads only, or an inference |
-
-### 6.5 Codes
-
-- Give a code only to an item that the text refers to more than once.
-- Introduce the code with its name, such as "the decision to rotate the key (D-01)". Use the name again where a reader can arrive without the context, or link the code to the item.
-- Never reuse or renumber a code.
-
-| Code | Names | Where it is defined |
-|---|---|---|
-| `D-01` | A decision | In the decision log |
-| `EV-01` | An item of evidence | In the Evidence appendix |
-| `TH-01` | A threat | In the threat table of a threat model |
-| `BP-01` | A business process | In the process list of a business requirements document (BRD) |
-| `BR-01` | A business rule | In the rule list of a BRD |
-| `R-01` | A product requirement | In the Requirements table of a PRD |
-
-A figure names its parts and flows with badges, not codes. Each flow carries a number in a round badge, in reading order. The parts carry capital letters in round badges only when the text uses a letter, and then every part has one. When the text names the parts by name, leave all the letters out. A letter keeps one meaning across a document's figures. A part inside a part takes a suffix, such as F1. Text cites "B (2)" within one figure, and "Figure 2, flow 3" across figures.
-
-### 6.6 The Evidence appendix
-
-Give each evidence code one entry in the Appendix, with these parts:
-
-1. What was measured, in one sentence.
-2. The source and its version, such as the monitoring environment and the UTC window.
-3. The method: one sentence that names the tool and the file that holds the query or the command, such as `EV-05.json`. Keep the query out of the body and the Appendix.
-4. The result.
-5. The files: the query file, the CSV and its provenance file, kept beside the document. They hold no personal data.
-
-### 6.7 The References list
-
-End every document with a References section. A reader then sees every source in one place, and can judge how far to trust the document.
-
-The list adds to the links in the text, and never replaces them. Build the References section by these rules.
-
-- Put it last, after the Appendix, under the heading "References".
-- List each source that the document links: a web page, a wiki page, a file or an issue.
-- Count two links to one page with different anchors as one source. A link to a heading in the same document is not a source.
-- Order the sources by their first link in the text, and number them from 1 in that order.
-- If the document links no source, write "None" under the heading.
-
-Give each source one row in a table, with four columns.
-
-| Column | Holds | Example |
-|---|---|---|
-| # | The source's number, in the order of its first link | 3 |
-| Source | The title, word for word, linked to the source | [How Users Read on the Web](https://www.nngroup.com/articles/how-users-read-on-the-web/) |
-| Publisher | The organization, repository or space that owns the source | Nielsen Norman Group |
-| Version | The commit, branch, page version or read date, in the form that the [research guide](../../research-sources/references/research-guide.md) sets under "Cite as" | Read 2026-11-14 |
-
 ## 9 Write each document type in its own shape
 
 > [!IMPORTANT]
@@ -306,7 +228,7 @@ The [page order](#51-page-order) holds around them, and the figures for each typ
 | Type | Reader | Main point | Length, at most |
 |---|---|---|---|
 | [Decision doc](../../write-doc/references/types/decision-doc.md#91-decision-doc) | The person who decides | The agreed problem, then the decision asked, the recommendation, and the date it is needed | 600 words before the Appendix, besides the question map |
-| [Research document](../../write-doc/references/types/research-document.md#92-research-document) | The person who asked the question | The answer, then a table of the findings, each with its confidence and why it matters | 750 words before the Appendix |
+| [Research document](../../write-doc/references/types/research-document.md#92-research-document) | The person who asked the question | The answer, then one figure, and a table of the findings with the source of each | 400 words, on one page |
 | [Design document](../../write-doc/references/types/design-document.md#93-design-document) | The reviewers who approve the design | The design in 3 sentences, and the approval asked | 750 words for a small change, 5,000 for a large project |
 | [Threat model](../../write-doc/references/types/threat-model.md#94-threat-model) | The system owner and the security reviewer | The number of threats for each response, and who accepted each risk | No limit |
 | [PRD](../../write-doc/references/types/prd.md#95-prd) | The product team | The goal, its success measure and the target release | 750 words before the Appendix, with links to the detail |
@@ -315,7 +237,7 @@ The [page order](#51-page-order) holds around them, and the figures for each typ
 | [Reference guide](../../write-doc/references/types/reference-guide.md#98-reference-guide) | A person in the middle of a task | What the guide covers, and how it is ordered | No limit |
 | [Handoff](../../write-doc/references/types/handoff.md#99-handoff) | Whoever takes the work next | Where the work stands, and the one next action | 1,000 words before the Appendix |
 | [Plan](../../write-doc/references/types/plan.md#910-plan) | The person who approves the order of the work | The parts in order, where the build ends, and what needs approval | No limit |
-| [Merge doc](../../write-doc/references/types/merge-doc.md#911-merge-doc) | The reviewer who approves the merge | What changed for the user, and the one thing that makes the merge safe or risky | 750 words before the Appendix |
+| [Merge doc](../../write-doc/references/types/merge-doc.md#911-merge-doc) | The reviewer who approves the merge | What changed for the user, and the one thing that makes the merge safe or risky | 150 words |
 | [Outcome review](../../write-doc/references/types/outcome-review.md#912-outcome-review) | The person who decides whether the work continues | Whether the outcome changed for the customer, by how much, and the recommended call | 750 words before the Appendix |
 | [README](../../write-doc/references/types/codebase-docs.md#913-codebase-docs) | A stranger who decides on one screen whether the project is for them | What it does, and for whom | 500 words, besides its tables |
 | [Context page](../../write-doc/references/types/codebase-docs.md#913-codebase-docs) | Anyone, technical or not | What the system does for the person who uses it | 300 words |
