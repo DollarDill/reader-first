@@ -57,7 +57,7 @@ Each card in [Sources](sources.md#3-sources) gives one of these ratings.
 - Give a query that the reader can run again: the query in a code block, and its UTC window inside the query or in the sentence that introduces it. A window given only elsewhere in the answer does not count.
 - Count with a set comparison: list the items in each source, and compare the lists. Never compare two totals, and never count from a sample: two equal totals can hold different items.
 - Page through every listing, and compare the count that you read with the count that you expected. GitHub's GraphQL API returns [at most 100 items](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api#node-limit) on one page.
-- Save command output that has no web address under `research/evidence/<date>-<topic>/`, and link that file as its source. A value that you measured or extracted, such as a count, is the exception in a document: link its Evidence entry in the Appendix, and let the entry link the file, as [What needs a source](../../writing-standard/references/rules.md#61-what-needs-a-source) sets.
+- Save command output that has no web address under `research/evidence/<date>-<topic>/`, and link that file as its source. A value that you measured or extracted, such as a count, is the exception in a document: link its Evidence entry in the Appendix, and let the entry link the file, as [What needs a source](../../writing-standard/references/evidence.md#61-what-needs-a-source) sets.
 
 ---
 
@@ -76,5 +76,6 @@ Each card in [Sources](sources.md#3-sources) gives one of these ratings.
 - Answer a small question in the reply, with a linked source for each fact.
 - Write a research document when the user asks for one, or when the answer has 3 or more findings. Load the writing-standard skill for it, and follow section 9.2 of the [writing standard](../../write-doc/references/types/research-document.md). Save it in the `research/` folder of the repository, or of the working folder when there is no repository, as [How to research](#1-how-to-research) sets out.
 - Name each search that found nothing as UNRESOLVED, with the source and the query. An empty search is not proof that something is absent.
-- End a research document with the References table that [The References list](../../writing-standard/references/rules.md#67-the-references-list) sets. Keep the source link in each evidence bullet as well: the reader needs the link beside each fact, and the list beside the whole document.
+- A research document is a page and a [proof file](../../write-doc/references/types/research-document.md#the-proof-file). Put the confidence, each UNRESOLVED search and the evidence in the proof file.
+- End the proof file with the References table that [The References list](../../writing-standard/references/evidence.md#67-the-references-list) sets. Keep the source link in each evidence bullet as well: the reader needs the link beside each fact, and the list beside the whole document.
 - When you save the answer to a file and also reply in chat, the reply still links each fact to its source. The user reads the reply first, and a link that sits only in the file is a missing link.

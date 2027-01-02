@@ -23,4 +23,4 @@ Handoffs follow these rules as well:
 - Put tool quirks and gotchas in the Appendix.
 - For a small piece of work, keep the main point, the next step and what waits. Leave out each section that has nothing to say.
 
-End the handoff with References: each file and source that it links, as [The References list](../../../writing-standard/references/rules.md#67-the-references-list) sets.
+End the handoff with References: each file and source that it links, as [The References list](../../../writing-standard/references/evidence.md#67-the-references-list) sets.

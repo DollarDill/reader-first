@@ -39,12 +39,13 @@ def settings_path(environ=None):
 
 
 def parse(text):
-    """{section heading: body} for each "## " section of the settings file, in file order."""
-    sections, current = {}, None
+    """{section heading: body} for each "## " section of the settings file, in file order. Code is not a heading."""
+    sections, current, code = {}, None, False
     for line in text.splitlines():
-        head = re.match(r"^## (.+?)\s*$", line)
+        code ^= line.lstrip().startswith(("```", "~~~"))
+        head = line[3:].strip() if line.startswith("## ") and not code else ""
         if head:
-            current = head.group(1)
+            current = head
             sections[current] = []
         elif current:
             sections[current].append(line)

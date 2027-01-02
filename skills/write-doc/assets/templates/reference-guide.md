@@ -12,7 +12,7 @@
 
 Follow [section 9.8 of the standard](../../references/types/reference-guide.md#98-reference-guide) for this type.
 
-Owner: <name> | Date: <YYYY-MM-DD> | Review by: <YYYY-MM-DD> | Status: DRAFT | Reader: a person in the middle of a task
+Project: <name> | Owner: <name> | Date: <YYYY-MM-DD> | Review by: <YYYY-MM-DD> | Status: DRAFT | Reader: a person in the middle of a task
 
 <What the guide covers, and how it is ordered.>
 

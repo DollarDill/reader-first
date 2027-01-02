@@ -8,11 +8,13 @@
 6. Level: <project, epic, story, work item or step>
 -->
 
+<!-- One yes or no to give, such as a vote? Use the five parts at the end of section 9.1 in place of the sections below, and delete this comment. -->
+
 # <Subject>: Decision doc
 
 Follow [section 9.1 of the standard](../../references/types/decision-doc.md#91-decision-doc) for this type.
 
-Owner: <name> | Date: <YYYY-MM-DD> | Decide by: <YYYY-MM-DD> | Status: DRAFT | Reader: the person who decides
+Project: <name> | Owner: <name> | Date: <YYYY-MM-DD> | Decide by: <YYYY-MM-DD> | Status: DRAFT | Reader: the person who decides
 
 <The decision asked, the recommendation, and the date it is needed. Until the problem is agreed, the problem alone.>
 

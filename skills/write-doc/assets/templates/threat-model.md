@@ -12,7 +12,7 @@
 
 Follow [section 9.4 of the standard](../../references/types/threat-model.md#94-threat-model) for this type.
 
-Owner: <name> | Date: <YYYY-MM-DD> | Review by: <YYYY-MM-DD> | Status: DRAFT | Reader: the system owner and the security reviewer
+Project: <name> | Owner: <name> | Date: <YYYY-MM-DD> | Review by: <YYYY-MM-DD> | Status: DRAFT | Reader: the system owner and the security reviewer
 
 <The number of threats for each response, and who accepted each risk.>
 

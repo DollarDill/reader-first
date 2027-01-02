@@ -22,4 +22,4 @@ Plans follow these rules as well:
 - Leave out the detail that only the builder needs, such as file paths. It belongs with the work item.
 - For a small piece of work, a numbered list of the parts can replace Figure 1.
 
-End the plan with References: each decision doc, design and source that it links, as [The References list](../../../writing-standard/references/rules.md#67-the-references-list) sets.
+End the plan with References: each decision doc, design and source that it links, as [The References list](../../../writing-standard/references/evidence.md#67-the-references-list) sets.

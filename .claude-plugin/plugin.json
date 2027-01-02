@@ -1,6 +1,6 @@
 {
   "name": "reader-first",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Your coding agent writes, reviews and researches documents that a busy reader can scan, trust and act on, with a source for each fact.",
   "author": {
     "name": "Dillon Frawley"

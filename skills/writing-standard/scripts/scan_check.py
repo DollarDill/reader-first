@@ -7,20 +7,25 @@ Usage: python3 scan_check.py [--publish] <file.md> [<file.md> ...]
 Reports broken relative links, broken in-page anchors, banned words outside code and quotes, bold past the
 one phrase that a section can hold, British
 spellings outside code and quotes (the standard uses US English), lists over 7 items, the References list,
-and the first line under each heading. It also reports each fault that drew repeated owner notes: the
+and the first line under each heading. It reports the
 writer's voice, names and gendered pronouns, a section or code cited as plain text, an acronym with no
-expansion, a body section with no number, a missing Contents list, and a missing takeaway. It reports a file
-over 60 KiB, which is near the size where VS Code stops drawing its figures. In a research document with an
-EV- entry, it reports each sentence that states a count and does not link the entry. A document with
-a numbered Findings section is tested against the research document shape in standard 9.2. It prints the
+expansion, a body section with no number, a missing Contents list, a missing takeaway, and a header line with no project. It reports a file
+over 60 KiB, where VS Code drops its figures. In a research document with an
+EV- entry, it reports each sentence that states a count and does not link the entry. A research page and
+its proof file are tested against standard 9.2. It prints the
 words before the Appendix, and when the title names a type ("# <Subject>: Decision doc"), compares them with
 that type's length limit in the rules.md section 9 table.
+The settings turn off a style check by the name that starts it, such as "checks-off: spelling, word"
+(settings.py). The links, the references, the citations, the counts, --publish and the task IDs always run, and so does
+the test for a research finding with no confidence or no evidence.
 With --document, the files are one document in reading order, such as a design split into one file per
 section, and the References test and the length count run across all of them.
 With --publish, each relative link is reported, as a reader of the published page cannot open it.
 With --page, each file is a page in the docs of a codebase, such as a README, and has the page form of standard 9.13:
 its first figure sits above its first section, and an owner line, a Contents list, a section number, a takeaway
 callout, a figure heading or a References section is a fault. <type> is a name in the rules.md section 9 table.
+
+--review prints each file and the questions. It takes --type "<type>" and --terms "<a>; <b>".
 """
 import os
 import re
@@ -42,6 +47,46 @@ REFS_HEADING = re.compile(r"^(#{1,2}) (?:\d+ )?References\s*$")
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\((<[^>]+>|[^)\s]+)\)")
 CODE_SPAN = re.compile(r"`[^`]*`")
 FIGURE_HEADING = re.compile(r"^(#{2,6}) Figure \d+[a-z]?: ")
+# Standard 5.1: the header line. Older documents start it with the owner.
+HEADER_LINE = re.compile(r"(?!\|)(?:[^|]*\|)*\s*\**Owner\**:")
+NAMES_PROJECT = re.compile(r"\**Project\**:\** +[^|<\s*][^|]*\| ")
+HEADER_FIELD = re.compile(r"\s*\**(?:Project|Owner|Date|Written|Review by|Decide by|Status|Reader)\**:")
+
+
+def is_header(line):
+    """A line with an Owner field, or with two known fields, in any order."""
+    return bool(HEADER_LINE.match(line)) or not line.startswith("|") and sum(
+        bool(HEADER_FIELD.match(field)) for field in line.split("|")) > 1
+
+
+
+# The style checks that the settings turn off, by the name that starts each finding
+OFF = set()
+NO_LEAD = []    # each page of a codebase that lacks its lead figure
+
+
+def report(finding, always=False):
+    """Print a finding, unless the settings turn its check off. always: it is about a source, so it stays."""
+    if always or re.match(r"  (task ID|[a-z]+)", finding).group(1) not in OFF:
+        print(finding)
+
+
+def turn_off(path, say=True):
+    """Take the style checks that are off from the settings for this document's folder."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    try:
+        from settings import checks_off
+    except ImportError:
+        return
+    names, source, faults = checks_off(os.path.dirname(os.path.abspath(path)), os.environ)
+    OFF.clear()
+    OFF.update(names)
+    if say:
+        for fault in faults:
+            print(f"  settings: {fault}")
+        if names:
+            where = "the project's" if source == "project" else "your"
+            print(f"  off: {', '.join(names)}, in {where} settings")
 
 
 def link_target(target):
@@ -159,13 +204,13 @@ def check_references(parts, label):
                 heading_at = (i, n, len(m.group(1)))
     if heading_at is None:
         cited = [s for p, ls in parts for s in sources(p, ls, document_files)]
-        print(f"  references: {label} has no References section, and the text links {len(set(cited))} sources")
+        report(f"  references: {label} has no References section, and the text links {len(set(cited))} sources")
         return
     i, n, level = heading_at
     later = [l for l in parts[i][1][n + 1:] if re.match(rf"^#{{1,{level}}} ", l)] + \
         [l for _, ls in parts[i + 1:] for l in ls if re.match(r"^#{1,2} ", l)]
     if later:
-        print(f"  references: References is not the last section, {later[0][:60]!r} follows it")
+        report(f"  references: References is not the last section, {later[0][:60]!r} follows it")
     for path, lines in parts[:i] + [(parts[i][0], parts[i][1][:n])]:
         body += [s for s in sources(path, lines, document_files) if s not in body]
     ref_lines = parts[i][1][n + 1:]
@@ -174,8 +219,8 @@ def check_references(parts, label):
         for s in sources(parts[i][0], [line], document_files):
             (twice if s in listed else listed).append(s)
     missing = [s for s in body if s not in listed]
-    print(f"  references: {len(body)} sources linked in the text, {len(listed)} listed, "
-          f"{len(missing)} missing, {len(twice)} listed twice")
+    report(f"  references: {len(body)} sources linked in the text, {len(listed)} listed, "
+           f"{len(missing)} missing, {len(twice)} listed twice")
     for s in missing:
         print(f"    missing: {s}")
     for s in twice:
@@ -195,7 +240,7 @@ def prose_lines(lines):
             continue
         if in_code:
             continue
-        if line.startswith("Owner:"):
+        if is_header(line):
             yield n, line, {"owner": True, "first": False}
             continue
         if REFS_HEADING.match(line):
@@ -224,6 +269,8 @@ def unlinked(text):
 
 # With --document, the text of every file in the set: an acronym expanded in any file counts as expanded.
 POOLED_TEXT = None
+# The research type, when --type names it: a page whose title names no type still has its form.
+DECLARED = None
 
 
 def check_repeated_faults(path, lines, text, page=False):
@@ -235,26 +282,26 @@ def check_repeated_faults(path, lines, text, page=False):
         for pattern, rule in VOICE:
             hit = pattern.search(plain)
             if hit:
-                print(f"  voice L{n}: {hit.group(0)!r}: {rule}")
+                report(f"  voice L{n}: {hit.group(0)!r}: {rule}")
         hit = PRONOUN.search(plain)
         if hit:
-            print(f"  pronoun L{n}: {hit.group(0)!r}: use the role, or 'they' (standard 4.1)")
+            report(f"  pronoun L{n}: {hit.group(0)!r}: use the role, or 'they' (standard 4.1)")
         if not where["owner"] and not cell.startswith("#") and not (page and where["first"]):
             hit = next((m for m in PERSON.finditer(plain) if m.group(1) not in NOT_SURNAMES), None)
             if hit:
-                print(f"  name L{n}: {hit.group(0)!r}: name the role, not the person (standard 4.2)")
+                report(f"  name L{n}: {hit.group(0)!r}: name the role, not the person (standard 4.2)")
         bare = unlinked(cell)
         hit = SECTION_CITE.search(bare)
         if hit:
-            print(f"  cite L{n}: {hit.group(0)!r} is plain text: link the heading (standard 6.2)")
+            report(f"  cite L{n}: {hit.group(0)!r} is plain text: link the heading (standard 6.2)")
         if not where["first"] and not cell.startswith("#"):
             for code in CODE.findall(bare):
-                print(f"  code L{n}: {code!r} is not a link to its definition (standard 6.5)")
+                report(f"  code L{n}: {code!r} is not a link to its definition (standard 6.5)")
         for code in RETIRED_CODE.findall(CODE_SPAN.sub("", cell)):
-            print(f"  code L{n}: {code!r}: letters on parts and numbers on flows replace this code (standard 6.5)")
+            report(f"  code L{n}: {code!r}: letters on parts and numbers on flows replace this code (standard 6.5)")
         prose = strip_quoted(re.sub(r"\]\([^)]*\)|<?https?://\S+", "", re.sub(r"\]\([^)]*\)", "]", cell)))
         for word in BRITISH.findall(prose):
-            print(f"  spelling L{n}: {word!r} is not US spelling (standard 4.1): {cell[:100]}")
+            report(f"  spelling L{n}: {word!r} is not US spelling (standard 4.1): {cell[:100]}")
         for word in ACRONYM.findall(prose):
             acronym = word[:-1] if word.endswith("s") and word[:-1].isupper() else word
             if acronym not in NO_EXPANSION_NEEDED:
@@ -264,7 +311,7 @@ def check_repeated_faults(path, lines, text, page=False):
         defined = re.search(rf"\({a}s?\)|\({a}s? [^)]*\)|\b{a} \(|^\| {a} \||^{a}: |\b{a}, (the|a|an)\b",
                             POOLED_TEXT or text, re.M)
         if not defined:
-            print(f"  acronym L{n}: {acronym!r} has no expansion in the document (standard 4.1)")
+            report(f"  acronym L{n}: {acronym!r} has no expansion in the document (standard 4.1)")
 
 
 def repository_root(path):
@@ -282,13 +329,14 @@ def check_publish(path, lines, page=False):
     published with its repository, so only a link that leaves the repository is a fault (standard 9.13)."""
     root = repository_root(path) if page else None
     for n, line in enumerate(lines, 1):
-        for target in LINK.findall(re.sub(r"`[^`]*`", "", line)):
+        shown = re.sub(r"`[^`]*`", "", line)
+        for target in LINK.findall(shown) + [target for _, target in IMAGE.findall(shown)]:
             target = link_target(target)
             if root and os.path.commonpath([root, os.path.abspath(
                     os.path.join(os.path.dirname(path), target.split("#")[0]))]) == root:
                 continue
             if not target.startswith(("http", "#", "mailto:")):
-                print(f"  local L{n}: {target!r}: replace with a source that the reader can open (standard 6.3)")
+                report(f"  local L{n}: {target!r}: replace with a source that the reader can open (standard 6.3)")
 
 
 CONFIDENCE = re.compile(r"^(HIGH|MEDIUM|LOW)\b")
@@ -297,7 +345,7 @@ APPENDIX_OR_REFS = re.compile(r"^## (Appendix\b|(\d+ )?References\s*$)")
 
 # Standard 9.13: the parts of an internal document that a public page leaves out.
 PAGE_FAULTS = [
-    (re.compile(r"^Owner:"), "an owner line: git holds who wrote it and when"),
+    (HEADER_LINE, "an owner line: git holds who wrote it and when"),
     (re.compile(r"^(Contents:|#{2,6} (Table of )?[Cc]ontents\s*$)"), "a Contents list: GitHub and a docs site build their own"),
     (re.compile(r"^> \[!IMPORTANT\]"), "a takeaway callout: put the point in the first line under the heading"),
     (re.compile(r"^#{2,6} \d{1,2}(\.\d+)* [A-Z]"), "a section number: name the section by what it holds"),
@@ -339,9 +387,9 @@ def check_page(lines, name):
         elif not in_code:
             for pattern, fix in PAGE_FAULTS:
                 if pattern.match(line):
-                    print(f"  page L{n}: {fix} (standard 9.13)")
+                    report(f"  page L{n}: {fix} (standard 9.13)")
             if STEP_HEADING.match(line) and name.lower() not in STEP_PAGES:
-                print(f"  page L{n}: a section number: name the section by what it holds (standard 9.13)")
+                report(f"  page L{n}: a section number: name the section by what it holds (standard 9.13)")
 
 
 def words_before_appendix(lines):
@@ -354,7 +402,7 @@ def words_before_appendix(lines):
             continue
         if not in_code and line.startswith("## "):
             in_map = line.startswith("## 0.5 ")  # a decision doc's question map does not count (standard 9)
-        if in_code or in_map or n in contents or line.startswith("# ") or line.startswith("Owner:") \
+        if in_code or in_map or n in contents or line.startswith("# ") or is_header(line) \
                 or line.startswith("Contents:"):
             continue
         if APPENDIX_OR_REFS.match(line):
@@ -417,28 +465,92 @@ def check_length(words, typed, page=False):
                 line += f", over the {small:,} for a small change, within the {large:,} for a large project (standard 9)"
             else:
                 line += f", within the {small:,} for a small change"
-    print(line)
+    report(line)
 
 
-def check_research(lines, length_checked=False):
-    """Standard 9.2: the shape of a research document. It runs on a document with a numbered Findings section."""
+def project_fault(lines):
+    """The number of a header line that does not start with the project, or None."""
+    found = next(((n, l) for n, l in enumerate(lines[:12], 1) if is_header(l)), None)
+    return found[0] if found and not NAMES_PROJECT.match(found[1]) else None
+
+
+def check_project(lines, typed):
+    """Standard 5.1: the header line names the project first. A typed document has one, apart from a merge doc."""
+    if typed and typed[0] == "Merge doc":
+        return
+    n = project_fault(lines)
+    if n:
+        report(f"  project L{n}: the header line does not start with the project: write "
+               "\"Project: <name> | Owner: ...\" (standard 5.1)")
+    elif typed and not any(is_header(l) for l in lines[:12]):
+        report("  project: no header line under the title: write \"Project: <name> | Owner: ...\" (standard 5.1)")
+
+
+def is_proof(path):
+    """The file for agents beside a research page (standard 9.2)."""
+    return path.endswith(".proof.md")
+
+
+def check_research_page(path, lines):
+    """Standard 9.2: one page of an answer, a figure and a table, and its proof file."""
+    rows, table, in_code, figures = [], False, False, 0
+    for n, line in enumerate(lines, 1):
+        if line.startswith("```"):
+            in_code = not in_code
+        if in_code:
+            continue
+        figures += len(IMAGE.findall(CODE_SPAN.sub("", line)))
+        if re.match(r"^#{2,6} ", line) and not FIGURE_HEADING.match(line):
+            report(f"  research L{n}: {line[:50]!r} is a section: the page has none, so move it to the proof file (standard 9.2)")
+        if line.startswith("> [!"):
+            report(f"  research L{n}: a callout: the page has none (standard 9.2)")
+        cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.startswith("|") else []
+        if not cells:
+            table = False
+        elif cells[-1].strip("*").lower() in ("source", "sources"):
+            table = True
+        elif table and not re.fullmatch(r":?-+:?", cells[0]):
+            rows.append((n, cells))
+    found = [(n, cells) for n, cells in rows if not cells[0].startswith("Open:")]
+    if not found:
+        report("  research: no table of findings, with Source as its last column (standard 9.2)")
+    if len(found) > 7:
+        report(f"  research: {len(found)} findings, over 7: split the question (standard 9.2)")
+    if figures > 1:
+        report(f"  research: {figures} figures: the page has one (standard 9.2)")
+    for n, cells in rows:
+        if (n, cells) in found:
+            if not SOURCED.search(cells[-1]):
+                report(f"  research L{n}: a finding links no source in its last cell (standard 9.2)", always=True)
+        elif not cells[-1]:
+            report(f"  research L{n}: an open point does not say what settles it (standard 9.2)")
+    proof = path[:-len(".md")] + ".proof.md"
+    name = os.path.basename(proof)
+    if not os.path.exists(proof):
+        report(f"  research: no {name} beside the page: it holds the confidence and the evidence, for agents (standard 9.2)")
+    elif not re.search(r"^### ", prose(proof), re.M):
+        report(f"  research: {name} holds no findings (standard 9.2)")
+
+
+def check_research(lines, length_checked=False, proof=False):
+    """Standard 9.2: the findings of a research document, in its proof file. An older one holds them itself."""
     sections = [(n, l) for n, l in enumerate(lines, 1) if re.match(r"^## ", l)]
-    findings_at = next((n for n, l in sections if re.match(r"^## \d+ Findings\b", l)), None)
+    findings_at = next((n for n, l in sections if re.match(r"^## (\d+ )?Findings\b", l)), None)
     if findings_at is None:
         return
     contents_at = next((n for n, l in enumerate(lines, 1)
                         if l.strip() == "Contents:" or l.startswith("Contents: ")), findings_at)
     top = lines[:contents_at - 1]
-    if not any(l.startswith("|") and "Finding" in l and "Confidence" in l for l in top):
-        print("  research: no findings table in the main point, with Finding and Confidence columns "
-              "(standard 9.2)")
+    if not proof and not any(l.startswith("|") and "Finding" in l and "Confidence" in l for l in top):
+        report("  research: no findings table in the main point, with Finding and Confidence columns "
+               "(standard 9.2)")
     words = words_before_appendix(lines)
     if not length_checked and words > 750:
-        print(f"  research: {words} words before the Appendix, over 750 (standard 9.2)")
+        report(f"  research: {words} words before the Appendix, over 750 (standard 9.2)")
     end = next((n for n, l in sections if n > findings_at), len(lines) + 1)
     heads = [n for n in range(findings_at + 1, end) if lines[n - 1].startswith("### ")]
     if len(heads) > 7:
-        print(f"  research: {len(heads)} findings, over 7: split the question (standard 9.2)")
+        report(f"  research: {len(heads)} findings, over 7: split the question (standard 9.2)")
     for i, h in enumerate(heads):
         stop = heads[i + 1] if i + 1 < len(heads) else end
         body, in_code = [], False
@@ -452,29 +564,29 @@ def check_research(lines, length_checked=False):
         label = f"L{h} {lines[h - 1][4:50]!r}"
         has_confidence = bool(body) and CONFIDENCE.match(body[0][1])
         if not has_confidence:
-            print(f"  research {label}: the first line gives no HIGH, MEDIUM or LOW confidence (standard 6.4)")
+            report(f"  research {label}: the first line gives no HIGH, MEDIUM or LOW confidence (standard 6.4)", always=True)
         why_at = 1 if has_confidence else 0
         has_why = len(body) > why_at and body[why_at][1].startswith("Why it matters:")
         if not has_why:
-            print(f"  research {label}: the line after the confidence does not start \"Why it matters:\" "
-                  "(standard 9.2)")
+            report(f"  research {label}: the line after the confidence does not start \"Why it matters:\" "
+                   "(standard 9.2)")
         bullets = 0
         for n, line in body[why_at + (1 if has_why else 0):]:
             if line.startswith("- "):
                 bullets += 1
             elif not re.match(r"^(\s+\S|\||>|Figure \d+:)", line):
-                print(f"  research L{n}: a paragraph in a finding: make each fact a bullet, or move the reasoning "
-                      "to the Appendix (standard 9.2)")
+                report(f"  research L{n}: a paragraph in a finding: make each fact a bullet, or move the reasoning "
+                       "to the Appendix (standard 9.2)")
         if not 2 <= bullets <= 5:
-            print(f"  research {label}: {bullets} evidence bullets, not 2 to 5 (standard 9.2)")
-    impl = next((n for n, l in sections if re.match(r"^## \d+ Implications\b", l)), None)
+            report(f"  research {label}: {bullets} evidence bullets, not 2 to 5 (standard 9.2)", always=not bullets)
+    impl = next((n for n, l in sections if re.match(r"^## (\d+ )?Implications\b", l)), None)
     if impl:
         stop = next((n for n, l in sections if n > impl), len(lines) + 1)
         for n in range(impl + 1, stop):
             hit = re.search(r"\brecommend\w*", strip_quoted(lines[n - 1]), re.I)
             if hit:
-                print(f"  research L{n}: {hit.group(0)!r} in Implications: state what the findings change, and link "
-                      "a decision doc for the choice (standard 9.2)")
+                report(f"  research L{n}: {hit.group(0)!r} in Implications: state what the findings change, and link "
+                       "a decision doc for the choice (standard 9.2)")
 
 
 # A count: digits or a number word that stands alone. A version, a date, a time, a year and a code are none.
@@ -496,7 +608,7 @@ def counts_in(text):
 
 def check_counts(lines):
     """Standard 6.1 and 9.2: in a research document that has an EV- entry, each sentence that states a count links it."""
-    if not any(re.match(r"^## \d+ Findings\b", l) for l in lines) or not any(re.match(r"^#{2,4} EV-\d+", l) for l in lines):
+    if not any(re.match(r"^## (\d+ )?Findings\b", l) for l in lines) or not any(re.match(r"^#{2,4} EV-\d+", l) for l in lines):
         return
     end = next((n for n, l in enumerate(lines) if APPENDIX_OR_REFS.match(l)), len(lines))
     contents, in_code, heading = contents_lines(lines), False, None
@@ -507,19 +619,19 @@ def check_counts(lines):
             continue
         elif line.startswith("#"):
             if heading:
-                print(f"  count L{heading[0]}: {heading[1]!r} in a finding's heading, and the finding links no EV- entry: link it "
-                      "in the confidence line if the document counted it (standard 9.2)")
+                report(f"  count L{heading[0]}: {heading[1]!r} in a finding's heading, and the finding links no EV- entry: link it "
+                       "in the confidence line if the document counted it (standard 9.2)")
             found = counts_in(re.sub(r"^#+ (?:F\d+\. )?", "", line)) if re.match(r"^### F\d+\.", line) else []
             heading = (n, found[0]) if found else None
         elif EV_LINK.search(line) and heading:
             heading = None
-        if line.startswith(("#", "|", "![", "Owner:", "```")) or n in contents or CONFIDENCE.match(line):
+        if line.startswith(("#", "|", "![", "```")) or is_header(line) or n in contents or CONFIDENCE.match(line):
             continue
         for sentence in re.split(r"(?<=[.!?])\s+", line):
             found = counts_in(re.sub(r"^\s*(?:[-*+>]|\d+\.) ", "", sentence))
             if found and not EV_LINK.search(sentence):
-                print(f"  count L{n}: {found[0]!r} with no EV- link in its sentence: link the entry if the document counted it "
-                      f"(standard 6.1): {sentence[:90]}")
+                report(f"  count L{n}: {found[0]!r} with no EV- link in its sentence: link the entry if the document counted it "
+                       f"(standard 6.1): {sentence[:90]}")
 
 
 # A code span that a reader can run: a known tool or a slash command with an argument, a script by its path, or any
@@ -537,7 +649,7 @@ def check_commands(text):
     for n, line in enumerate(page_lines(text), 1):
         if line.lstrip("> ").startswith("|"):
             for m in COMMAND.finditer(line):
-                print(f"  command L{n}: {m.group(0)} is in a table: put it in a code block (standard 5.5)")
+                report(f"  command L{n}: {m.group(0)} is in a table: put it in a code block (standard 5.5)")
 
 
 IMAGE = re.compile(r"!\[([^\]]*)\]\((<[^>]+>|[^)\s]+)\)")
@@ -583,8 +695,8 @@ def check_figures(path, lines, typed, page=False):
             fig = FIGURE_HEADING.match(line)
             if fig:
                 if len(fig.group(1)) != holder + 1:
-                    print(f"  figure L{n}: the heading is at level {len(fig.group(1))}, not {holder + 1}: "
-                          f"one level below the heading that holds it (standard 5.7)")
+                    report(f"  figure L{n}: the heading is at level {len(fig.group(1))}, not {holder + 1}: "
+                           f"one level below the heading that holds it (standard 5.7)")
             else:
                 holder = len(head.group(1))
             continue
@@ -594,14 +706,14 @@ def check_figures(path, lines, typed, page=False):
                 images.append(n)
             prev = next((l for l in reversed(lines[:n - 1]) if l.strip()), "")
             if not page and not FIGURE_HEADING.match(prev):
-                print(f"  figure L{n}: no \"Figure N:\" heading above the image (standard 5.7)")
+                report(f"  figure L{n}: no \"Figure N:\" heading above the image (standard 5.7)")
             if not alt:
-                print(f"  figure L{n}: the image has no alt text (standard 5.7)")
+                report(f"  figure L{n}: the image has no alt text (standard 5.7)")
             if target.startswith("http"):
                 continue
             local = os.path.join(d, target)
             if not target.endswith(".drawio.svg") and not (page and target.endswith(".svg") and holds_drawio(local)):
-                print(f"  figure L{n}: {target!r} is not a .drawio.svg: draw it as one .drawio.svg (standard 7.7)")
+                report(f"  figure L{n}: {target!r} is not a .drawio.svg: draw it as one .drawio.svg (standard 7.7)")
                 continue
             if helper and os.path.exists(local):
                 try:
@@ -612,26 +724,27 @@ def check_figures(path, lines, typed, page=False):
                     faults = [f"the drawing helper cannot read it: {e}"]
                     drawn.append(None)
                 for fault in faults:
-                    print(f"  figure L{n}: {target}: {fault}")
+                    report(f"  figure L{n}: {target}: {fault}")
             notes, k = 0, n
             while k < len(lines) and not lines[k].strip():
                 k += 1
             while k < len(lines) and lines[k].startswith("- "):
                 notes, k = notes + 1, k + 1
             if notes > 5:
-                print(f"  figure L{n}: {notes} notes under the figure, over 5 (standard 5.7)")
+                report(f"  figure L{n}: {notes} notes under the figure, over 5 (standard 5.7)")
     if page:
         first = next((n for n, l in enumerate(lines, 1) if l.startswith("## ")), len(lines) + 1)
         if typed[0].lower() != "reference guide" and (not images or images[0] > first):
-            print("  figure: no lead figure above the first section (standard 9.13)")
+            report("  figure: no lead figure above the first section (standard 9.13)")
+            NO_LEAD.append(path)
     elif typed and typed[0].lower() == "plan" and not images and opens_with_steps(lines, sections):
         pass    # a numbered list of the parts stands in for the figure of a small plan (figures.md 7.4)
     elif typed and typed[0].lower() not in ("reference guide", "handoff", "merge doc", "prd"):   # figures.md 7.4: none required
         if not images:
-            print(f"  figure: a {typed[0]} has a lead figure, and this one has no figure (standard 5.1)")
+            report(f"  figure: a {typed[0]} has a lead figure, and this one has no figure (standard 5.1)")
         elif typed[0].lower() != "decision doc" and len(sections) > 1 and images[0] > sections[1]:
-            print(f"  figure L{images[0]}: the first figure sits after section 2: put the lead figure under the "
-                  f"main point (standard 5.1)")
+            report(f"  figure L{images[0]}: the first figure sits after section 2: put the lead figure under the "
+                   f"main point (standard 5.1)")
     return drawn
 
 
@@ -683,15 +796,15 @@ def check_letters(files):
     readable = [f for f in figures if f]
     for n, target, letters, _ in readable:
         if letters and not any(uses_letter(text, letter) for letter in letters):
-            print(f"  figure L{n}: {target} has letters that the text does not use: draw it with letters=False "
-                  f"(standard 6.5)")
+            report(f"  figure L{n}: {target} has letters that the text does not use: draw it with letters=False "
+                   f"(standard 6.5)")
     if not figures or len(readable) < len(figures):
         return
     known = {letter for _, _, letters, names in readable for letter in letters | names}
     for n, line, page in body:
         for letter in dict.fromkeys(cited_letters(line, page)):
             if letter not in known:
-                print(f"  figure L{n}: the text names part {letter}, and no figure has that letter (standard 6.5)")
+                report(f"  figure L{n}: the text names part {letter}, and no figure has that letter (standard 6.5)")
 
 
 def opens_with_steps(lines, sections):
@@ -723,7 +836,7 @@ def task_id_patterns(path):
         try:
             found.append(re.compile(pattern))
         except re.error:
-            print(f"  task ID: the pattern {pattern!r} in {chosen} is not a valid regular expression")
+            report(f"  task ID: the pattern {pattern!r} in {chosen} is not a valid regular expression")
     return found
 
 
@@ -739,7 +852,7 @@ def check_task_ids(path, lines):
             continue
         for pattern in patterns:
             for hit in pattern.finditer(re.sub(r"\]\([^)]*\)", "]", line)):
-                print(f"  task ID L{n}: {hit.group(0)!r}: name the item in plain words (standard 4.2)")
+                report(f"  task ID L{n}: {hit.group(0)!r}: name the item in plain words (standard 4.2)")
 
 
 def check_document_form(lines):
@@ -748,7 +861,7 @@ def check_document_form(lines):
         if re.match(r"^#{1,2} \d+(\.\d+)? ", line) and not re.match(r"^#{1,2} \d+ (Appendix|References)\b", line):
             nxt = next((l for l in lines[n:] if l.strip()), "")
             if not nxt.startswith("> [!IMPORTANT]"):
-                print(f"  takeaway L{n}: no IMPORTANT callout under {line[:60]}")
+                report(f"  takeaway L{n}: no IMPORTANT callout under {line[:60]}")
 
     # Standard 5.1 and 5.2: every document numbers its body sections and lists them in a Contents list, one to a line.
     in_code, first_section = False, None
@@ -758,17 +871,17 @@ def check_document_form(lines):
         elif not in_code and line.startswith("## ") and not FIGURE_HEADING.match(line):
             first_section = first_section or n
             if not re.match(r"^## (\d+(\.\d+)? |Appendix\b|References\b)", line):
-                print(f"  number L{n}: a body section with no number: {line[:60]}")
+                report(f"  number L{n}: a body section with no number: {line[:60]}")
     if first_section:
         head = lines[:first_section - 1]
         flat = next((n for n, l in enumerate(head, 1) if l.startswith("Contents: ") and "](#" in l), None)
         label = next((n for n, l in enumerate(head, 1) if l.strip() == "Contents:"), None)
         if flat:
-            print(f"  contents L{flat}: the sections sit on one line; list one section to a line (standard 5.1)")
+            report(f"  contents L{flat}: the sections sit on one line; list one section to a line (standard 5.1)")
         elif not label:
-            print("  contents: no Contents list above the first section")
+            report("  contents: no Contents list above the first section")
         elif not CONTENTS_ITEM.match(next((l for l in head[label:] if l.strip()), "")):
-            print(f"  contents L{label}: no linked sections under the Contents: line")
+            report(f"  contents L{label}: no linked sections under the Contents: line")
 
 
 def check(path, references=True, length=True, page=None, letters=True):
@@ -791,11 +904,12 @@ def check(path, references=True, length=True, page=None, letters=True):
         if os.path.exists(p) and anchor not in heading_slugs(open(p).read()):
             bad_anchors.append(l)
     print(f"== {path}: {len(text.split())} words, broken files {bad_files}, broken anchors {bad_anchors}")
+    turn_off(path)
     size = os.path.getsize(path)
     if size > MAX_KIB * 1024:
-        print(f"  size: {os.path.basename(path)} is {size:,} bytes, over {MAX_KIB} KiB: split it into linked files, as "
-              "VS Code opens a file over 64 KiB as raw text, with no figures (standard 5.1)")
-    typed = page or title_type(lines)
+        report(f"  size: {os.path.basename(path)} is {size:,} bytes, over {MAX_KIB} KiB: split it into linked files, as "
+               "VS Code opens a file over 64 KiB as raw text, with no figures (standard 5.1)")
+    typed = page or title_type(lines) or (None if is_proof(path) else DECLARED)
     if length:
         # A README's limit is set besides its tables (standard 9).
         counted = [l for l in lines if not l.lstrip().startswith("|")] if page and page[0] == "README" else lines
@@ -803,9 +917,17 @@ def check(path, references=True, length=True, page=None, letters=True):
     if page:
         check_page(lines, page[0])
     else:
-        if references:
+        one_page = typed and typed[0] == "Research document" and not any(re.match(r"^## \d+ Findings\b", l) for l in lines)
+        if references and not (one_page or typed and typed[0] == "Merge doc"):     # one screen, with no References (standard 9.2, 9.11)
             check_references([(path, lines)], path)
-        check_document_form(lines)
+        if one_page:
+            check_research_page(path, lines)
+        elif typed and typed[0] == "Research document":
+            report("  research: this is the older form. A new one is one page, with a proof file beside it (standard 9.2)")
+            check_document_form(lines)
+        elif not is_proof(path):
+            check_document_form(lines)
+        check_project(lines, typed or is_proof(path) and ("Proof", []))
 
     # A house template keeps its own emphasis (standard 9): the decision doc's problem statement is one bold
     # sentence, in a quote, as the first line under its "### Problem statement" heading.
@@ -832,13 +954,13 @@ def check(path, references=True, length=True, page=None, letters=True):
                      "a whole sentence is bold" if BOLD_SENTENCE.search(plain) else
                      "a section holds more than one bold phrase" if bold_marks > 2 else None)
             if fault:
-                print(f"  bold L{n}: {fault} (standard 5.5): {line[:110]}")
+                report(f"  bold L{n}: {fault} (standard 5.5): {line[:110]}")
         hit = BANNED.search(plain)
         if hit:
-            print(f"  word L{n}: {hit.group(0)!r}: {line[:110]}")
+            report(f"  word L{n}: {hit.group(0)!r}: {line[:110]}")
 
     check_repeated_faults(path, lines, text, page=page is not None)
-    check_research(lines, length_checked=typed is not None)
+    check_research(lines, length_checked=typed is not None, proof=is_proof(path))
     check_counts(lines)
     check_commands(source)
     this_file = source, check_figures(path, lines, typed, page=page is not None), page is not None
@@ -858,7 +980,7 @@ def check(path, references=True, length=True, page=None, letters=True):
             continue
         else:
             if run > 7:
-                print(f"  list L{start}: {run} items")
+                report(f"  list L{start}: {run} items")
             run = 0
 
     print("  first lines:")
@@ -870,11 +992,203 @@ def check(path, references=True, length=True, page=None, letters=True):
     return this_file
 
 
+WRITE_SKILL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "write-doc", "SKILL.md")
+MAX_OUTPUT = 24_000    # characters in all. A harness hides most of a longer output.
+
+
+class Counted:
+    """Standard output, with a count of the characters written to it."""
+
+    def __init__(self, stream):
+        self.stream, self.count = stream, 0
+
+    def write(self, text):
+        self.count += len(text)
+        return self.stream.write(text)
+
+    def flush(self):
+        self.stream.flush()
+
+
+def review_questions(skill_path=WRITE_SKILL):
+    """The passes of the review, one line each, from their table in the write-doc skill."""
+    try:
+        with open(skill_path, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return []
+    table = re.search(r"^ *\| Pass \| Look at \| It fails when \|\n *\|[-| ]+\|\n((?: *\|.*\|\n)+)", text, re.M)
+    out = []
+    for row in (table.group(1) if table else "").splitlines():
+        cells = [re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", c.strip()) for c in re.split(r"(?<!\\)\|", row.strip()[1:-1])]
+        if len(cells) == 3:
+            out.append(f"{cells[0]}: {cells[1]}. It fails when: {cells[2][:1].lower() + cells[2][1:]}.")
+    return out
+
+
+NUM = r"(?:\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|twenty|a hundred)"
+MORE = r"(?:more|less|fewer|faster|slower|better|worse|bigger|larger|smaller|higher|lower|longer|shorter|cheaper|\w+er than)"
+RATE = re.compile(rf"\b{NUM}(?: times)? out of(?: every)? {NUM}\b"
+                  rf"|\b(?:one|1|{NUM} times) in(?: every)? {NUM}\b(?! (?:second|minute|hour|day|week|month|year|box|place))"
+                  rf"|\b\d+(?:\.\d+)?(?: ?%| percent\b)|\b(?:twice|half|{NUM} times) as (?!long as)\w+"
+                  rf"|\b{NUM} times {MORE}\b", re.I)
+CAUSE = re.compile(r"\b(?:because|caused by|(?-i:thanks to)|due to)\b[^.!?|]{0,90}", re.I)
+SENTENCE_END = re.compile(r"(?<!\bDr)(?<!\bMr)(?<!\bMrs)(?<!\bMs)[.!?]\s|\n\s*\n|\n(?=\s*(?:[-*+|#>]|\d+\. ))")
+SOURCED = re.compile(r"\]\(|\]\[|https?://|\[\^|\(owner, ")
+MOST_CLAIMS = 12
+
+
+def type_named(name):
+    """The one type that --type names: in full, by its short form in brackets, or by its last word."""
+    names = [full for full, _ in type_limits().values()]
+    short = re.search(r"\((\w+)\)$", name)
+    wanted = {name.lower(), short.group(1).lower() if short else name.lower()}
+    fits = [n for n in names if n.lower() in wanted] or [n for n in names if n.lower().split()[-1] in wanted]
+    return fits[0] if len(fits) == 1 else None
+
+
+def prose(path):
+    """The text that a reader sees: comments, front matter and code blocks are blank. Line numbers stay."""
+    with open(path, encoding="utf-8") as f:
+        return "\n".join(page_lines(f.read()))
+
+
+ONE_ANSWER = "For one yes or no, draw the reader's steps with their dates. "
+
+
+def missing_figure(texts, kind):
+    """True when no part of the document holds the figure that its type requires (figures.md 7.4)."""
+    if kind.lower() in ("reference guide", "handoff", "merge doc", "prd"):
+        return False
+    if any(IMAGE.search(CODE_SPAN.sub("", t)) for t in texts):
+        return False
+    lines = "\n".join(texts).splitlines()
+    sections = [n for n, line in enumerate(lines, 1) if re.match(r"^## \d+", line)]
+    return kind.lower() != "plan" or not opens_with_steps(lines, sections)
+
+
+def unsourced(text, pattern):
+    """(line number, words) for each hit whose own sentence holds no source."""
+    text = CODE_SPAN.sub(lambda m: " " * len(m.group(0)), text)
+    ends = [0] + [m.end() for m in SENTENCE_END.finditer(text)] + [len(text)]
+    for start, end in zip(ends, ends[1:]):
+        if not SOURCED.search(text, start, end):
+            for m in pattern.finditer(text, start, end):
+                yield text.count("\n", 0, m.start()) + 1, " ".join(m.group(0).split())
+
+
+def sourced_row(line):
+    """A row of the findings table: its last cell holds the source of the whole row."""
+    return line.startswith("|") and SOURCED.search(line.strip().strip("|").split("|")[-1]) is not None
+
+
+def faults_for_review(files, kind, whole):
+    """Each rate and reason with no source, then a missing figure, last. whole: the files are one document, with one figure."""
+    texts = [prose(p) for p in files]
+    out = []
+    for name, pattern, fix in (
+            ("claim", RATE, " links no source. Link what measured it, or say it with no number. "
+                            "A price, a plan or a rule that the owner set can stay"),
+            ("cause", CAUSE, ": who looked into it? When only the notes say so, cut the reason and keep the fix, or "
+                             "name whose guess it is. A reason that somebody checked can stay, with who did, and so can "
+                             "what any reader knows, and the owner's own reason for their rule. Another word for \"because\" is no fix")):
+        found = [(f"{p} L{n}" if len(files) > 1 else f"L{n}", words) for p, t in zip(files, texts) for n, words in unsourced(t, pattern)
+                 if not ((kind or "").lower() == "research document" and sourced_row(t.splitlines()[n - 1]))]
+        for where, words in found[:MOST_CLAIMS]:
+            out.append(f"  {name} {where}: {words!r}{fix}")
+        if len(found) > MOST_CLAIMS:
+            out.append(f"  {name}: {len(found) - MOST_CLAIMS} more like these")
+    for path, name, part in ([(files[0], "", texts)] if whole or len(files) == 1 else [(p, f" {p}", [t]) for p, t in zip(files, texts)]):
+        turn_off(path, say=False)    # each file has the settings of its own folder
+        if "project" not in OFF and (kind or "").lower() not in ("", "merge doc") and project_fault(part[0].splitlines()):
+            out.append(f"  project{name}: NOT FINISHED. The header line does not start with \"Project: <name> | \"")
+        if is_proof(path):
+            continue
+        if "figure" not in OFF and path in NO_LEAD and any(IMAGE.search(CODE_SPAN.sub("", t)) for t in part):
+            out.append(f"  figure{name}: NOT FINISHED. No lead figure is above the first section. Move the lead figure up when it "
+                       "is below. Otherwise draw it, and leave the other pictures where they are")
+        elif "figure" not in OFF and (path in NO_LEAD or kind and missing_figure(part, kind)):
+            out.append(f"  figure{name}: NOT FINISHED. A {kind or 'page of this type'} requires one, and this page has none. A table, a short page, an "
+                       f"email or a printout is no reason. Draw it now. {ONE_ANSWER if (kind or '').lower() == 'decision doc' else ''}Never offer to leave it out: only an owner who "
+                       "already said so, or their own template, can drop it. In an edit, tell them")
+    return out
+
+
+def find_term(term, text):
+    """The first use, as a word of its own if it can. It can wrap, or hold bold or a curly apostrophe."""
+    words = [re.escape(w).replace("'", "['\u2019]") for w in term.replace("\u2019", "'").split()]
+    loose = r"(?=[\s*_])[*_ \t]*\n?[>*_ \t]*".join(words)
+    return re.search(rf"(?<![^\W_]){loose}(?:s|es|['\u2019]s)?(?![^\W_])", text, re.I) or re.search(loose, text, re.I)
+
+
+def first_uses(files, terms):
+    """One line for each term: where the page first uses it, cut to the words around it."""
+    texts = [(p, IMAGE.sub(lambda m: " " * len(m.group(0)), prose(p))) for p in files]
+    out = []
+    for term in terms:
+        hit = next(((p, t, m) for p, t in texts if (m := find_term(term, t))), None)
+        if not hit:
+            out.append(f"   - {term} | not in the page")
+            continue
+        p, text, m = hit
+        start = text.rfind("\n", 0, m.start()) + 1
+        line, at = text[start:].split("\n", 1)[0], m.start() - start
+        cut = max(0, at - 100)
+        n = text.count("\n", 0, start) + 1
+        out.append((f"{p} {n}" if len(files) > 1 else f"{n:4}") + f" {term} | {line[cut:cut + 200].strip()}")
+    return out
+
+
+def show_for_review(files, out, taken):
+    """Print each finished file, then the questions. taken: the characters that come after them."""
+    questions = review_questions()
+    room = MAX_OUTPUT - sum(map(len, questions)) - 1_000 - taken
+    print("\n== review: the finished page, as its reader gets it. Read every line as that reader.")
+    for p in files:
+        with open(p, encoding="utf-8") as f:
+            page = "\n".join(f"{n:4} {line}" for n, line in enumerate(f.read().splitlines(), 1))
+        print(f"-- {p}")
+        print(page if out.count + len(page) <= room else "  Too long to show here. Read the whole file now, in parts.")
+    print("== review questions. Answer each one for every line of the page:")
+    for q in questions or ["Not found. Read step 7 of the write-doc skill, and make each of its passes."]:
+        print(f"  {q}")
+
+
+def stop(message):
+    print(message, file=sys.stderr)
+    sys.exit(2)
+
+
+def take_value(args, flag, wants):
+    """Take a flag and its value out of the arguments, or stop when the value is not there."""
+    at = args.index(flag)
+    if len(args) <= at + 1 or args[at + 1].startswith("--"):
+        stop(f"{flag} takes {wants}")
+    value = args[at + 1]
+    del args[at:at + 2]
+    return value
+
+
 args = sys.argv[1:]
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(errors="replace")    # a page can hold a letter that the terminal cannot show
+sys.stdout = Counted(sys.stdout)
 publish = "--publish" in args
+review = "--review" in args
 no_references = "--no-references" in args
-args = [a for a in args if a not in ("--publish", "--no-references")]
-page = None
+args = [a for a in args if a not in ("--publish", "--no-references", "--review")]
+page = kind = asked = None
+terms = []
+if "--terms" in args:
+    terms = [t.strip() for t in take_value(args, "--terms", 'the terms, as "<one>; <two>"').split(";") if t.strip()]
+if "--type" in args:
+    types = "one of: " + ", ".join(name for name, _ in type_limits().values())
+    asked = take_value(args, "--type", types)
+    kind = type_named(asked)
+    if not (kind or review):
+        stop(f"--type takes {types}")
+    DECLARED = type_limits()["research document"] if kind == "Research document" else None
+    review = True    # only the writer of a page names its type, and that page needs its review
 if "--page" in args:
     at = args.index("--page")
     page = type_limits().get(args[at + 1].lower()) if len(args) > at + 1 else None
@@ -895,6 +1209,8 @@ if args[:1] == ["--document"]:
         if publish:
             check_publish(p, open(p).read().splitlines())
     print(f"== document of {len(files)} files")
+    if files:
+        turn_off(files[0], say=False)
     check_letters(parts)    # a letter keeps one meaning across the document's figures
     # The parts are one document, so the length counts them together, up to the first Appendix or References.
     words = 0
@@ -912,3 +1228,35 @@ else:
         if publish:
             text = open(p).read()
             check_publish(p, page_lines(text) if page else text.splitlines(), page=page is not None)
+whole = args[:1] == ["--document"]
+shown = args[1:] if whole else args
+if review and not shown:
+    stop("--review takes a file, after the flags and their values")
+if shown and review:
+    if asked and not kind:
+        report(f"  type: {asked!r} is not one of the standard's types, so no figure is asked for here. Follow the owner's "
+               f"template. Or name one of: {types[8:]}", always=True)
+    elif not (page or kind):
+        report("  type: name the document's type with --type, so that its figure is checked too", always=True)
+    uses = first_uses(shown, terms)
+    faults = faults_for_review(shown, None if page else kind, whole)
+    show_for_review(shown, sys.stdout, sum(map(len, uses + faults)))
+    if terms:
+        print("== first uses:")
+        print("\n".join(uses))
+        print("  next: go through each first use above. When neither it nor the next line says what the term is, the reader "
+              "is stuck. Explain it. When the input does not, ask the owner now, even after a question that you called the last")
+    else:
+        print("  next: list each name, nickname, place, unit and term that this reader has not met. "
+              "Run this again with --terms \"<one>; <two>\"")
+    print("  next: fix each finding and each failed question, then run this again. "
+          "Ask what only the owner knows now, before the hand-over. "
+          "With nobody to ask, mark each gap as open in the page, and name it in the first sentence of your reply. "
+          "End with one question that covers them all.")
+    for fault in faults:
+        report(fault, always=True)
+    if any("NOT FINISHED" in f for f in faults):
+        sys.exit(3)
+elif shown:
+    print("  next: a clean scan is not the review. If you wrote this file, run this again with --review, "
+          "for the write-doc skill's review step.")

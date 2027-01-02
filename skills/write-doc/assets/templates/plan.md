@@ -12,7 +12,7 @@
 
 Follow [section 9.10 of the standard](../../references/types/plan.md#910-plan) for this type.
 
-Owner: <name> | Date: <YYYY-MM-DD> | Review by: <YYYY-MM-DD> | Status: DRAFT | Reader: the approver, and whoever builds it
+Project: <name> | Owner: <name> | Date: <YYYY-MM-DD> | Review by: <YYYY-MM-DD> | Status: DRAFT | Reader: the approver, and whoever builds it
 
 <The parts in order, where the build ends, and what needs approval, in plain words.>
 

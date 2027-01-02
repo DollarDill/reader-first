@@ -14,4 +14,4 @@ A reference guide has no fixed sections. Follow these rules instead:
 - Describe only. Link to an explainer for the reasons, and to a how-to guide for the steps.
 - Give an example where an entry is hard to use without one.
 
-End the reference guide with References: each source that an entry links, as [The References list](../../../writing-standard/references/rules.md#67-the-references-list) sets. If no entry links a source, write "None" under the heading.
+End the reference guide with References: each source that an entry links, as [The References list](../../../writing-standard/references/evidence.md#67-the-references-list) sets. If no entry links a source, write "None" under the heading.

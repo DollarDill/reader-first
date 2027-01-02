@@ -12,7 +12,7 @@
 
 Follow [section 9.12 of the standard](../../references/types/outcome-review.md#912-outcome-review) for this type.
 
-Owner: <name> | Written: <YYYY-MM-DD>, on numbers from <YYYY-MM-DD> to <YYYY-MM-DD> | Status: DRAFT | Reader: the person who decides whether the work continues
+Project: <name> | Owner: <name> | Written: <YYYY-MM-DD>, on numbers from <YYYY-MM-DD> to <YYYY-MM-DD> | Status: DRAFT | Reader: the person who decides whether the work continues
 
 <Whether the outcome changed for the customer, by how much, and the recommended call, in plain words.>
 

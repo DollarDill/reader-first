@@ -19,4 +19,4 @@ Body sections, in order:
 6. Rules and constraints: each business rule with a code such as `BR-01`, linked from the processes that use it.
 7. Operations: how work continues when the system is down, and the level of quality that the business needs.
 
-End the BRD with References, after the Appendix: each source that a process or a rule links, as [The References list](../../../writing-standard/references/rules.md#67-the-references-list) sets.
+End the BRD with References, after the Appendix: each source that a process or a rule links, as [The References list](../../../writing-standard/references/evidence.md#67-the-references-list) sets.

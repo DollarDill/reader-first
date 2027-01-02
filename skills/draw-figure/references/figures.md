@@ -69,8 +69,8 @@ Draw every figure in a document in draw.io. A Mermaid sketch stays in chat.
 
 | Document type | Required | Recommended | Figures, at most |
 |---|---|---|---|
-| Decision doc | The question map | One small diagram for each option | 3 |
-| Research document | A lead figure that sums up the findings | A figure for each finding that shows a relationship | One for each finding, and the lead figure |
+| Decision doc | The question map, or the reader's steps with their dates when the page asks for one yes or no | One small diagram for each option | 3 |
+| Research document | One figure of what the findings show together | None | 1 |
 | Design document | Context and container | Deployment, numbered flows, state | 6 |
 | Threat model | A threat-model data-flow diagram | Deployment, network | 4 |
 | Product requirements document (PRD) | None | User flow, wireframe, linked | 4 |
@@ -102,7 +102,7 @@ Every figure carries the marks of the bar. A figure that misses one is not finis
 
 | Mark | Rule |
 |---|---|
-| Numbers | A number badge on each flow, as [Codes](../../writing-standard/references/rules.md#65-codes) sets out |
+| Numbers | A number badge on each flow, as [Codes](../../writing-standard/references/evidence.md#65-codes) sets out |
 | Letters, all or none | A letter badge on the top-left corner of each part, actor and store when the text uses a letter, and no letter in the figure when it does not. With the drawing helper, `Doc(..., letters=False)` leaves them all out |
 | Status dot | A dot on each part's top-right corner: green if the part exists today, amber if it is new |
 | Legend | A framed legend under the figure, with a sample of every color, shape, line, badge and dot that the figure uses |

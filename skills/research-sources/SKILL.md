@@ -5,6 +5,11 @@ description: Write a research document, or audit sources, by searching the right
 
 # Research with the research guide
 
+```text
+request ──► lookup ──┬─► a question to answer ──► find-facts
+                     └─► a claim to check ──────► check-facts
+```
+
 Who starts it: the agent.
 
 ## Load
@@ -13,10 +18,12 @@ Who starts it: the agent.
 
 ## Route
 
-Before you route, read [lookup.md](../writing-standard/references/lookup.md) and run its lookup, unless this conversation already holds its result. Then route at once: the phase skill opens and searches the input files.
+Before you route, run the lookup of [lookup.md](../writing-standard/references/lookup.md), unless you have it. Then route at once: the phase skill opens and searches the input files.
 
-Find the request below, and run the skill on its row. Each row names the skill and the fallback for a harness that cannot load a skill from a skill.
+Run the skill on the request's row. When your harness cannot load a skill from a skill, read the file in the last column.
 
-- Research a question, count across systems, or write a research document: run the `find-facts` skill. If your harness cannot load a skill from a skill, read `../find-facts/SKILL.md`, relative to this skill's folder, and follow it.
-- Answer a quick question whose answer needs a source of truth: run the `find-facts` skill. If your harness cannot load a skill from a skill, read `../find-facts/SKILL.md`, relative to this skill's folder, and follow it.
-- Find out whether a handoff, memory, note, page or guide is still right: run the `check-facts` skill. If your harness cannot load a skill from a skill, read `../check-facts/SKILL.md`, relative to this skill's folder, and follow it.
+| The request | Run | Or read |
+|---|---|---|
+| Research a question, count across systems, or write a research document | `find-facts` | `../find-facts/SKILL.md` |
+| A quick question whose answer needs a source of truth | `find-facts` | `../find-facts/SKILL.md` |
+| Is a handoff, memory, note, page or guide still right? | `check-facts` | `../check-facts/SKILL.md` |

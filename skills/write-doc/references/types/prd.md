@@ -23,4 +23,4 @@ Write the user stories in a table, with the columns #, When, I want, So that and
 
 Write the PRD with an engineer and a designer, never alone.
 
-End the PRD with References, after the Appendix: each source that the problem, a goal or a requirement links, such as the decision doc or a tracker item, as [The References list](../../../writing-standard/references/rules.md#67-the-references-list) sets.
+End the PRD with References, after the Appendix: each source that the problem, a goal or a requirement links, such as the decision doc or a tracker item, as [The References list](../../../writing-standard/references/evidence.md#67-the-references-list) sets.

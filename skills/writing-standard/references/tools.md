@@ -19,13 +19,15 @@ Contents:
 | [Reference numberer](../scripts/number_references.py) | Rebuilds the References table: numbers each source in the order of its first link, and drops each row that the text no longer links | Built. Run `python3 <skill>/scripts/number_references.py <file>` |
 | Templates, one for each type in [9 Types](rules.md#9-write-each-document-type-in-its-own-shape) | Starts each new document with its header line, main point, Contents list, body sections and References | Built, in [assets/templates](../../write-doc/assets/templates/) |
 
+A user or a team turns off each style check by name, with `checks-off: spelling, word` in the [settings](../scripts/settings.py). These names work: `acronym`, `bold`, `command`, `contents`, `figure`, `length`, `list`, `name`, `number`, `page`, `project`, `pronoun`, `research`, `size`, `spelling`, `takeaway`, `voice` and `word`. The checks for links, citations, codes, References, counts, local links and task IDs always run, and so does the test for a research finding with no source, confidence or evidence.
+
 In the tables below, "Today" says where each test runs now: in the scan checker, or nowhere yet ("Not built").
 
 ### 12.2 Tests for the page and the headings
 
 | Rule | The tool fails the document when | Today |
 |---|---|---|
-| [Header line](rules.md#51-page-order) | The header line is not `Owner \| Date \| Review by \| Status \| Reader`, or the status is not DRAFT, IN REVIEW, FINAL or RETIRED, or a FINAL status names no approver | Not built |
+| [Header line](rules.md#51-page-order) | The line is missing, does not start with the project, or has a wrong status. A FINAL status names no approver | Scan checker for the first two |
 | [Review date](rules.md#3-principles-that-apply-to-every-line) | The review date is past, and the status is not RETIRED | Not built |
 | [Main point](rules.md#12-the-scan-tests) | The main point ends after line 20, or a body heading comes before it | Not built |
 | [Contents list](rules.md#51-page-order) | The document has no Contents list below the main point, or lists its sections on one line | Scan checker |
@@ -57,15 +59,16 @@ In the tables below, "Today" says where each test runs now: in the scan checker,
 
 | Rule | The tool fails the document when | Today |
 |---|---|---|
-| [Links](rules.md#62-how-to-link) | A link to a file or a heading does not resolve | Scan checker |
-| [Web links](rules.md#62-how-to-link) | A web link returns HTTP 404 or 410 | Not built |
-| [Link text](rules.md#62-how-to-link) | The link text is "here", "this page" or "click here", or a URL stands bare in a sentence | Not built |
-| [References](rules.md#67-the-references-list) | The last section is not "References", a source that the text links is missing from it, or a source is listed twice | Scan checker. For a document in several files, pass the files in reading order with `--document` |
-| [Codes](rules.md#65-codes) | A code is used but defined nowhere, or an `EV-` code has no entry in the Evidence appendix. A code or a section number in the text is not a link | Scan checker for a code or section number outside a link. The rest is not built |
+| [Links](evidence.md#62-how-to-link) | A link to a file or a heading does not resolve | Scan checker |
+| [Web links](evidence.md#62-how-to-link) | A web link returns HTTP 404 or 410 | Not built |
+| [Link text](evidence.md#62-how-to-link) | The link text is "here", "this page" or "click here", or a URL stands bare in a sentence | Not built |
+| [References](evidence.md#67-the-references-list) | The last section is not "References", a source that the text links is missing from it, or a source is listed twice | Scan checker. For a document in several files, pass the files in reading order with `--document` |
+| [Codes](evidence.md#65-codes) | A code is used but defined nowhere, or an `EV-` code has no entry in the Evidence appendix. A code or a section number in the text is not a link | Scan checker for a code or section number outside a link. The rest is not built |
 | [Local links](../../publish-doc/references/publish.md#63-versions-quotes-and-local-links) | A page to publish links a local file | Scan checker, with `--publish` |
-| [Counts](rules.md#61-what-needs-a-source) | In a research document with an `EV-` entry, a sentence states a count and does not link the entry, or a finding's heading does and the finding never links it | Scan checker, as a heuristic: link the entry, or say why the number is no count of yours |
-| [Confidence](rules.md#64-confidence) | A finding in a research document has no HIGH, MEDIUM or LOW in its first line | Scan checker |
-| [Research findings](../../write-doc/references/types/research-document.md#92-research-document) | A research document has no findings table in its main point, over 7 findings, or over 1,500 words before the Appendix. A finding has no "Why it matters:" line, holds a paragraph, or has fewer than 2 or over 5 evidence bullets. The Implications section holds a recommendation | Scan checker |
+| [Counts](evidence.md#61-what-needs-a-source) | In a research document with an `EV-` entry, a sentence states a count and does not link the entry, or a finding's heading does and the finding never links it | Scan checker, as a heuristic: link the entry, or say why the number is no count of yours |
+| [Confidence](evidence.md#64-confidence) | A finding in a research document has no HIGH, MEDIUM or LOW in its first line | Scan checker |
+| [Research page](../../write-doc/references/types/research-document.md#the-page) | The page has no table with a Source column, a finding with no link, a section, or no proof file. It is over 7 findings or 400 words | Scan checker |
+| [Research findings](../../write-doc/references/types/research-document.md#the-proof-file) | A finding in the proof file has no "Why it matters:" line, holds a paragraph, or has fewer than 2 or over 5 evidence bullets. The Implications section holds a recommendation | Scan checker |
 | [Figures](../../draw-figure/references/figures.md#75-what-a-figure-holds) | A figure is not one `.drawio.svg`, misses a mark of the bar, has letters that the text does not use, lacks a letter that the text uses, has text that touches a line or shape, or is over 1,250 px wide. Its "Figure N:" heading is at the wrong level, it has no alt text or over 5 notes, or a typed document has no lead figure | Scan checker, through the drawing helper's `check()` |
 | [Commands](rules.md#55-emphasis-and-code) | A table cell holds a command that a reader can run | Scan checker, as a heuristic: move the command, or say why it is only a name |
 | [Body sections](rules.md#9-write-each-document-type-in-its-own-shape) | A body section that the type requires is missing, or out of order | Not built |
